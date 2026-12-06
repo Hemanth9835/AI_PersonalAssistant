@@ -1,2 +1,2 @@
 # AI_PersonalAssistant
-A Personal assistant that helps you manage you life better by managing it and integrating with the applications in the current generation where we are having to absorb too much.
+A Personal assistant that helps you in managing your life better by understanding your priorities and integrating with the necessary applications. We in the current generation where we are having to absorb too much, and are always falling short of time to do implement what we think. We would like to solve this problem by understanding your goals and prioritising your daily tasks and routine so that your goal is achievabe in the stipulated time.
