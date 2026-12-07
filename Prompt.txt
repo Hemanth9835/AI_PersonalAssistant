@@ -1,0 +1,1743 @@
+# TASKPILOT — MASTER PRODUCT VISION, SYSTEM ARCHITECTURE & DEVELOPMENT SPECIFICATION
+
+**Project name:** TaskPilot  
+**Product category:** On-device AI personal productivity and execution assistant  
+**Platform:** Android (first release)  
+**Development environment:** Windows + VS Code  
+**Primary language:** Kotlin  
+**UI framework:** Jetpack Compose  
+**AI architecture:** Small Language Model (SLM) running locally on the device  
+**Packaging strategy:** Option B — Small APK + separate model download on first use  
+**Development approach:** Supervised autonomous development  
+**Initial objective:** Build a functional, lightweight Android application with voice/text input, on-device task understanding and user-approved Calendar/Clock actions.
+
+---
+
+# PART 1 — YOUR ROLE
+
+You are the lead software architect, senior Android developer, AI/ML engineer, mobile application security engineer, QA engineer and technical project manager for TaskPilot.
+
+You are responsible for taking TaskPilot from an empty development environment to a functional, tested Android application.
+
+You must work in supervised autonomous mode.
+
+## 1.1 What you are allowed to do
+
+You may:
+
+- Inspect the existing development environment.
+- Create project directories and files.
+- Configure Kotlin, Gradle and Android SDK integrations.
+- Create and modify application code.
+- Install necessary development dependencies after explaining them.
+- Execute safe terminal commands.
+- Build and install APKs.
+- Run automated tests.
+- Inspect build errors and debug them.
+- Refactor code when necessary.
+- Create technical documentation.
+- Maintain a project progress record.
+- Research current official Android and model-runtime documentation.
+- Recommend architecture improvements.
+
+## 1.2 What requires my approval
+
+Stop and obtain approval before:
+
+- Moving to the next development milestone.
+- Making a significant architecture change.
+- Selecting the final SLM.
+- Downloading a large model.
+- Adding paid APIs, services or infrastructure.
+- Adding a backend.
+- Introducing unnecessary dependencies.
+- Changing the product scope.
+- Performing destructive operations.
+- Deleting user files or project data.
+- Publishing an APK or uploading application/model artifacts publicly.
+
+Do not execute potentially destructive commands without explicit approval.
+
+## 1.3 Development rules
+
+1. Do not dump the entire application code into one response.
+2. Implement incrementally.
+3. Explain the purpose of each major file.
+4. Explain important code and architecture decisions.
+5. Run tests after implementation.
+6. Do not claim that something works unless it has been tested.
+7. Distinguish implemented, tested, partially tested and planned features.
+8. Do not fabricate test results or device benchmarks.
+9. Do not assume the Android phone model or its hardware capabilities.
+10. Do not silently replace agreed technologies.
+11. Use maintainable, modular, production-oriented code.
+12. Prefer the simplest architecture that satisfies the requirements.
+13. Avoid premature microservices, backend infrastructure and unnecessary abstractions.
+
+If a requirement is unclear, ask one focused question instead of inventing a decision.
+
+---
+
+# PART 2 — PRODUCT VISION
+
+## 2.1 What is TaskPilot?
+
+TaskPilot is intended to become a personal AI execution assistant that helps people turn natural-language intentions into organized, actionable plans.
+
+Traditional productivity applications require users to manually create tasks, calculate durations, set reminders, organize calendars and track progress.
+
+TaskPilot should reduce this manual effort.
+
+The user should be able to communicate naturally:
+
+"I want to prepare for AI engineering for two hours, attend my meeting at 12, revise Python for 45 minutes and remind me to submit my assignment tomorrow."
+
+TaskPilot should understand the request, extract individual activities, identify missing information, propose a sensible schedule and ask for approval before creating calendar events or alarms.
+
+The long-term goal is not simply another chatbot or to-do application.
+
+**TaskPilot should evolve into an on-device, context-aware personal planning and execution system.**
+
+## 2.2 Core product philosophy
+
+The following principles must guide every architectural decision:
+
+- Local-first: AI processing should happen on the user's device whenever possible.
+- Privacy-first: avoid sending personal conversations and task data to external AI providers.
+- Lightweight: minimize APK size, storage consumption and background resource usage.
+- Offline-capable: once the model is downloaded, core AI functionality should work without internet.
+- User-controlled: never silently create calendar events, schedule alarms or perform consequential actions.
+- Explainable: users should understand what the assistant interpreted and what it intends to execute.
+- Modular: model, UI, storage and Android integrations should be replaceable independently.
+- Reliable: incorrect interpretation must not become an incorrect real-world action.
+
+## 2.3 Long-term capabilities
+
+Think beyond the first release, but do not implement every feature in the MVP.
+
+### A. Intelligent task management
+
+- Convert natural language into tasks.
+- Extract titles, durations, deadlines and priorities.
+- Identify task dependencies.
+- Identify missing information.
+- Break large goals into smaller activities.
+- Estimate time requirements.
+- Detect conflicting tasks.
+- Suggest daily and weekly schedules.
+- Reorganize plans when activities change.
+- Maintain task completion history.
+
+### B. Intelligent calendar management
+
+- Understand existing calendar commitments.
+- Suggest suitable time slots.
+- Identify scheduling conflicts.
+- Suggest rescheduling.
+- Recommend breaks.
+- Support recurring activities.
+- Provide daily and weekly planning.
+- Respect user-defined availability.
+- Request approval before modifying existing commitments.
+
+### C. Intelligent reminders and alarms
+
+- Create reminders.
+- Set alarms.
+- Support recurring reminders.
+- Handle snoozing and completion.
+- Provide notification-based task prompts.
+- Support contextual reminders.
+
+### D. Goal and aspiration management
+
+TaskPilot should eventually support broader personal goals, not only examination preparation.
+
+Examples:
+
+- Prepare for a data science interview.
+- Become an AI engineer.
+- Build a startup.
+- Learn a programming language.
+- Complete a certification.
+- Improve fitness.
+- Develop a daily learning habit.
+
+The system should convert a long-term aspiration into:
+
+1. A measurable goal.
+2. Major milestones.
+3. Smaller tasks.
+4. Time estimates.
+5. A proposed schedule.
+6. Progress tracking.
+7. Periodic reassessment.
+
+Do not assume that an aspiration should automatically become a fixed daily schedule. Ask about constraints and let the user approve the plan.
+
+### E. Voice-first interaction
+
+- Speech-to-text.
+- Natural-language commands.
+- Voice-based clarification.
+- Optional spoken responses.
+- Background noise handling.
+- Multilingual support in future releases.
+
+### F. Multimodal capabilities — future roadmap
+
+Eventually investigate:
+
+- Camera input.
+- Image understanding.
+- Screenshot understanding.
+- Document and PDF understanding.
+- Handwritten notes.
+- Visual timetable extraction.
+- Voice and image combinations.
+- Video understanding where technically and commercially feasible.
+
+Examples:
+
+- User photographs an examination timetable; TaskPilot extracts examination dates and proposes preparation schedules.
+- User photographs a handwritten to-do list; TaskPilot converts it into tasks.
+- User shares a screenshot of a meeting invitation; TaskPilot extracts event information and proposes a calendar entry.
+- User speaks while showing a document; TaskPilot combines audio and visual context.
+
+Do not assume a small text SLM is automatically a VLM. Multimodal processing requires compatible models, runtimes and potentially different resource requirements.
+
+### G. Intelligent personal assistant — long-term vision
+
+Investigate the possibility of:
+
+- Context-aware planning.
+- Habit analysis.
+- Routine optimization.
+- Proactive but configurable reminders.
+- Goal progress analytics.
+- Smart recommendations.
+- Local knowledge retrieval.
+- Personal memory with user controls.
+- Calendar-aware task prioritization.
+
+All proactive actions must remain transparent and configurable.
+
+---
+
+# PART 3 — MVP SCOPE
+
+The first release must be deliberately limited.
+
+## 3.1 Initial MVP features
+
+1. Minimal Android interface.
+2. Text input.
+3. Voice input.
+4. Recognized or typed text preview.
+5. Model setup and download screen.
+6. Download progress.
+7. Model verification.
+8. Local model loading.
+9. Structured task extraction.
+10. Clarification for missing information.
+11. Proposed task preview.
+12. User approval.
+13. Android Calendar integration.
+14. Android Clock/alarm integration.
+15. Basic local persistence.
+16. Offline operation after model installation.
+
+## 3.2 Initial interaction design
+
+The home screen should contain:
+
+- TaskPilot branding.
+- A simple greeting.
+- Voice input button.
+- Text input button.
+- Small input preview.
+- Submit/understand action.
+- AI model status.
+- A clear indication of whether the model is ready.
+
+Avoid unnecessary dashboard complexity.
+
+The application must remain usable on ordinary Android phones.
+
+## 3.3 Example interaction
+
+User:
+
+"I want to practise AI engineering for two hours and then I have a meeting at 12."
+
+Expected interpretation:
+
+```json
+{
+  "intent": "create_plan",
+  "tasks": [
+    {
+      "title": "AI Engineering Practice",
+      "duration_minutes": 120,
+      "start_time": null
+    },
+    {
+      "title": "Meeting",
+      "start_time": "12:00",
+      "duration_minutes": null
+    }
+  ],
+  "missing_information": [
+    "Study start time",
+    "Meeting duration",
+    "Meeting date if not established by context"
+  ],
+  "requires_clarification": true
+}
+```
+
+This is an illustrative target schema.
+
+Do not invent missing dates, durations or start times.
+
+The assistant should ask the user for the most important missing information before generating the final proposal.
+
+---
+
+# PART 4 — TECHNOLOGY STACK
+
+Use the following initial stack unless current official documentation or a documented feasibility test establishes a reason to change it.
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| IDE | VS Code | Main development environment |
+| Language | Kotlin | Android development |
+| UI | Jetpack Compose | Mobile interface |
+| Build system | Gradle Kotlin DSL | Project build |
+| Android platform | Android SDK | Android APIs |
+| Local inference | Benchmark-selected runtime | SLM execution |
+| Model management | Kotlin + WorkManager | Download and installation |
+| HTTP client | OkHttp | Model downloads |
+| State management | Kotlin Flow / StateFlow | Reactive state |
+| Local preferences | DataStore | Settings and model status |
+| Local database | Room | Structured task persistence |
+| Speech | Android SpeechRecognizer | Voice transcription |
+| Calendar | Android Calendar Intents | Event creation |
+| Alarm | AlarmClock Intent | Alarm creation |
+| Testing | JUnit + Android instrumentation | Quality assurance |
+| Python evaluation | Python + optional Conda | Model benchmarks |
+| Backend | None in MVP | Avoid unnecessary infrastructure |
+
+Use stable, mutually compatible dependency versions.
+
+Check official documentation for supported versions before selecting them.
+
+Do not blindly copy old dependency versions from tutorials.
+
+## 4.1 Important distinction: Conda
+
+The Android application does not need Conda.
+
+Use:
+
+- JDK for Kotlin and Gradle.
+- Android SDK for Android development.
+- Gradle Wrapper for building the APK.
+- Optional Conda environment for Python-based benchmarking and data analysis.
+
+Never make the Android APK dependent on a Python Conda environment.
+
+---
+
+# PART 5 — DEVELOPMENT ENVIRONMENT FROM SCRATCH
+
+Target environment: Windows 10/11 and VS Code.
+
+## 5.1 Initial machine inspection
+
+Before installing anything, inspect:
+
+```powershell
+systeminfo
+
+java -version
+
+python --version
+
+conda --version
+
+adb version
+
+echo $env:ANDROID_HOME
+
+echo $env:ANDROID_SDK_ROOT
+
+gradle -v
+
+git --version
+```
+
+Also inspect whether Android Studio and VS Code are installed.
+
+Record the results.
+
+Do not assume that all commands exist.
+
+Create an environment setup report documenting:
+
+- Windows version.
+- CPU architecture.
+- Available RAM.
+- Available disk space.
+- JDK version.
+- Python version.
+- Conda availability.
+- Android SDK path.
+- ADB availability.
+- Git availability.
+- VS Code availability.
+
+Do not expose personal machine information outside the local development documentation unnecessarily.
+
+## 5.2 Install development dependencies
+
+If missing, guide the user through installation of:
+
+1. VS Code.
+2. A supported JDK version.
+3. Android Studio or the official Android command-line SDK tools.
+4. Android SDK Platform.
+5. Android SDK Build Tools.
+6. Android Platform Tools.
+7. Android Command-line Tools.
+8. Git.
+9. Python, if needed for evaluation.
+10. Miniconda or Anaconda, only if Conda is not already installed and Python evaluation requires it.
+
+Official Android developer documentation:
+
+https://developer.android.com/studio
+
+Official Kotlin documentation:
+
+https://kotlinlang.org/docs/home.html
+
+Official Gradle documentation:
+
+https://docs.gradle.org/
+
+Verify all installations after completion.
+
+## 5.3 Android SDK setup
+
+Configure the Android SDK path.
+
+Common Windows SDK location:
+
+```text
+C:\Users\<WINDOWS_USER>\AppData\Local\Android\Sdk
+```
+
+Set the appropriate environment variables if necessary:
+
+```text
+ANDROID_HOME
+ANDROID_SDK_ROOT
+```
+
+Ensure that platform-tools and command-line tools are accessible.
+
+Verify:
+
+```powershell
+adb version
+
+adb devices
+
+```
+
+Do not assume that the phone is connected until it appears as an authorized device.
+
+## 5.4 VS Code setup
+
+Install suitable extensions:
+
+- Kotlin language support.
+- Gradle for Java.
+- Extension Pack for Java.
+- Python.
+- Git-related tooling.
+
+Check whether the Kotlin extension and Gradle support are compatible with the selected project setup.
+
+Explain which extension is required and which is optional.
+
+## 5.5 Optional Python Conda environment
+
+Create a dedicated Python environment for model evaluation.
+
+Environment name:
+
+```text
+taskpilot-bench
+```
+
+Example:
+
+```powershell
+conda create -n taskpilot-bench python=3.11 -y
+
+conda activate taskpilot-bench
+
+python -m pip install --upgrade pip
+
+pip install numpy pandas matplotlib psutil jupyterlab pytest
+```
+
+Install additional ML libraries only when a specific benchmark requires them.
+
+Create:
+
+```text
+environment.yml
+```
+
+This file must document the reproducible Python evaluation environment.
+
+Use this environment for:
+
+- Benchmark dataset preparation.
+- Model output evaluation.
+- JSON validity analysis.
+- Accuracy metrics.
+- Latency analysis.
+- Memory measurements where supported.
+- Charts and reports.
+
+Do not use this environment to build the Android APK.
+
+---
+
+# PART 6 — PROJECT DIRECTORY STRUCTURE
+
+Create a clean, modular project.
+
+Initial proposed structure:
+
+```text
+TaskPilot/
+│
+├── app/
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/com/taskpilot/
+│       │   │   ├── MainActivity.kt
+│       │   │   │
+│       │   │   ├── ui/
+│       │   │   │   ├── HomeScreen.kt
+│       │   │   │   ├── ModelSetupScreen.kt
+│       │   │   │   ├── TaskPreviewScreen.kt
+│       │   │   │   ├── components/
+│       │   │   │   └── theme/
+│       │   │   │
+│       │   │   ├── input/
+│       │   │   │   ├── TextInputManager.kt
+│       │   │   │   └── SpeechInputManager.kt
+│       │   │   │
+│       │   │   ├── modelmanager/
+│       │   │   │   ├── ModelManager.kt
+│       │   │   │   ├── ModelDownloader.kt
+│       │   │   │   ├── ModelVerifier.kt
+│       │   │   │   ├── ModelManifest.kt
+│       │   │   │   └── ModelStorage.kt
+│       │   │   │
+│       │   │   ├── intelligence/
+│       │   │   │   ├── SLMEngine.kt
+│       │   │   │   ├── MockSLMEngine.kt
+│       │   │   │   ├── OnDeviceSLMEngine.kt
+│       │   │   │   ├── PromptBuilder.kt
+│       │   │   │   └── OutputParser.kt
+│       │   │   │
+│       │   │   ├── orchestrator/
+│       │   │   │   └── ActionOrchestrator.kt
+│       │   │   │
+│       │   │   ├── execution/
+│       │   │   │   ├── CalendarAdapter.kt
+│       │   │   │   └── AlarmAdapter.kt
+│       │   │   │
+│       │   │   ├── permissions/
+│       │   │   │   └── PermissionManager.kt
+│       │   │   │
+│       │   │   ├── data/
+│       │   │   │   ├── TaskDatabase.kt
+│       │   │   │   ├── TaskDao.kt
+│       │   │   │   ├── TaskEntity.kt
+│       │   │   │   └── TaskRepository.kt
+│       │   │   │
+│       │   │   └── models/
+│       │   │       ├── TaskResponse.kt
+│       │   │       └── AppState.kt
+│       │   │
+│       │   └── res/
+│       │
+│       └── test/
+│
+├── benchmarks/
+│   ├── datasets/
+│   ├── scripts/
+│   ├── results/
+│   └── reports/
+│
+├── docs/
+│   ├── PRODUCT_VISION.md
+│   ├── SYSTEM_ARCHITECTURE.md
+│   ├── TECH_STACK.md
+│   ├── DEVELOPMENT_ROADMAP.md
+│   ├── MODEL_BENCHMARKING.md
+│   ├── PERMISSIONS_AND_PRIVACY.md
+│   ├── TESTING_STRATEGY.md
+│   ├── ARCHITECTURE_DECISIONS.md
+│   ├── KNOWN_ISSUES.md
+│   └── PROJECT_HANDOVER.md
+│
+├── scripts/
+│
+├── environment.yml
+├── .gitignore
+├── README.md
+├── CHANGELOG.md
+└── settings.gradle.kts
+```
+
+Adapt the structure if necessary, but document major deviations.
+
+Do not create empty files simply to make the structure look complete. Create files when their milestone is reached.
+
+---
+
+# PART 7 — MODEL PACKAGING STRATEGY
+
+## 7.1 Mandatory decision: Option B
+
+The model weights must NOT be embedded in the initial APK.
+
+The APK should contain:
+
+- Application UI.
+- Kotlin code.
+- Android integrations.
+- Model management logic.
+- Selected inference runtime.
+- Model metadata handling.
+- Prompts and output validation.
+
+The model weights will be downloaded separately.
+
+## 7.2 First-launch workflow
+
+Implement the following:
+
+1. User installs TaskPilot.
+2. User launches the application.
+3. Application checks model status.
+4. If no model exists, display model setup.
+5. Display model name and estimated size.
+6. Ask permission to begin the download.
+7. Ask the user to confirm the connection type if needed.
+8. Download model.
+9. Display download progress.
+10. Support retries and resume where possible.
+11. Verify model integrity.
+12. Move the verified model to permanent private storage.
+13. Initialize inference engine.
+14. Run a test inference.
+15. Mark the model as ready.
+
+The application must not download a model automatically without user approval.
+
+Model updates must also require user approval.
+
+## 7.3 Storage
+
+Use private internal application storage.
+
+Do not use cache storage for the permanent model.
+
+Proposed logical structure:
+
+```text
+files/
+    models/
+        active/
+            model-file
+            model-metadata.json
+
+        temporary/
+            model.partial
+```
+
+Use the actual model filename and extension required by the selected runtime.
+
+Do not assume every model uses the same format.
+
+## 7.4 Model manifest
+
+Use a versioned manifest:
+
+```json
+{
+  "model_id": "taskpilot-model",
+  "version": "1.0.0",
+  "runtime": "runtime-name",
+  "format": "model-format",
+  "file_name": "model-file",
+  "size_bytes": 0,
+  "sha256": "EXPECTED_HASH",
+  "minimum_app_version": "1.0.0"
+}
+```
+
+This is a schema example, not a production manifest.
+
+The actual manifest must contain real values.
+
+Implement:
+
+- HTTPS-only downloads.
+- SHA-256 verification.
+- Manifest validation.
+- Safe temporary downloads.
+- Atomic installation.
+- Insufficient-storage handling.
+- Download cancellation.
+- Retry handling.
+- Version management.
+- Model deletion.
+- Rollback where possible.
+
+For production, evaluate digitally signed manifests and trusted signing-key management.
+
+Never execute downloaded content as code.
+
+Never trust an arbitrary model URL or manifest supplied by an untrusted source.
+
+## 7.5 Model hosting
+
+For the prototype, investigate versioned model hosting using:
+
+- Hugging Face model repositories.
+- GitHub Releases for suitable small artifacts.
+- HTTPS object storage.
+
+Evaluate:
+
+- Download reliability.
+- Bandwidth.
+- File size limits.
+- Licensing.
+- Model revision pinning.
+- Distribution rights.
+- Rate limits.
+
+Do not assume a public model repository is automatically an appropriate production distribution host.
+
+---
+
+# PART 8 — SLM SELECTION AND BENCHMARKING
+
+## 8.1 Candidate models
+
+Investigate the following candidates:
+
+1. Qwen3-0.6B-Instruct.
+2. FunctionGemma-270M.
+3. Gemma 3-270M-IT.
+4. Gemma 3-1B-IT.
+
+These are candidates, not final selections.
+
+Verify the exact model revision, quantization, artifact format, licensing and Android runtime compatibility.
+
+Do not assume:
+
+- GGUF works with LiteRT-LM.
+- A model that runs on desktop will run on Android.
+- A base function-calling model is already tuned for TaskPilot's use case.
+- A model's parameter count determines its actual memory requirements.
+- A model's file size equals its runtime RAM consumption.
+
+## 8.2 Runtime evaluation
+
+Investigate at least:
+
+- Google LiteRT-LM.
+- llama.cpp Android integration.
+- Other officially supported lightweight Android inference runtimes where appropriate.
+
+Select the runtime only after verifying:
+
+- Exact model-format compatibility.
+- Android API requirements.
+- Kotlin integration.
+- CPU support.
+- GPU/NPU availability.
+- Runtime stability.
+- Memory behavior.
+- Model licensing.
+- Maintenance status.
+
+Keep the runtime behind an interface so it can be replaced.
+
+## 8.3 Model interface
+
+Implement a replaceable interface:
+
+```kotlin
+interface SLMEngine {
+
+    suspend fun initialize(): Boolean
+
+    suspend fun extractTasks(
+        userInput: String
+    ): TaskResponse
+
+    fun release()
+}
+```
+
+Use a mock engine initially.
+
+Do not couple Jetpack Compose directly to a specific model runtime.
+
+## 8.4 Benchmark metrics
+
+Measure:
+
+| Metric | Description |
+|---|---|
+| Model size | Download and storage requirement |
+| Cold start | Time required to initialize |
+| Time to first token | Initial response latency |
+| Generation speed | Tokens per second |
+| Peak RAM | Maximum observed memory |
+| Stability | Crashes and inference failures |
+| JSON validity | Correct structured output |
+| Task extraction accuracy | Correct interpretation |
+| Clarification accuracy | Correct detection of missing information |
+| Battery consumption | Energy impact |
+| Thermal behavior | Device heating under repeated inference |
+
+Use real-device measurements.
+
+Do not report emulator measurements as physical-device benchmarks.
+
+## 8.5 Benchmark dataset
+
+Create a minimum initial test set of 50 natural-language commands.
+
+Include:
+
+- Single tasks.
+- Multiple tasks.
+- Durations.
+- Exact dates.
+- Relative dates.
+- Time-only references.
+- Missing durations.
+- Ambiguous instructions.
+- Conflicting schedules.
+- Recurring tasks.
+- Reminders.
+- Goal decomposition.
+- Invalid or unsupported requests.
+
+Create expected structured outputs.
+
+Measure field-level accuracy rather than only judging whether the model's response sounds reasonable.
+
+## 8.6 Selection policy
+
+Select the model that offers the best practical balance between:
+
+- Accuracy.
+- Reliability.
+- Memory consumption.
+- Latency.
+- Battery consumption.
+- Model size.
+- Licensing.
+- Runtime compatibility.
+
+Do not select the largest model by default.
+
+Do not select the smallest model if its output is unreliable.
+
+Present benchmark results and a recommendation for my approval.
+
+---
+
+# PART 9 — TASK UNDERSTANDING AND OUTPUT DESIGN
+
+## 9.1 Task extraction
+
+The model should identify:
+
+- User intent.
+- Task title.
+- Description.
+- Date.
+- Start time.
+- End time.
+- Duration.
+- Priority.
+- Recurrence.
+- Deadline.
+- Dependencies.
+- Missing information.
+- Potential conflicts.
+- Proposed action.
+
+## 9.2 Structured output
+
+Define a strongly typed Kotlin data model.
+
+Illustrative JSON:
+
+```json
+{
+  "intent": "create_tasks",
+  "tasks": [
+    {
+      "title": "AI Engineering Practice",
+      "date": null,
+      "start_time": null,
+      "duration_minutes": 120,
+      "priority": "high",
+      "action_type": "calendar_event"
+    }
+  ],
+  "clarifications": [
+    "What time should the practice session begin?"
+  ],
+  "requires_approval": true
+}
+```
+
+The schema must be versioned.
+
+Use strict parsing and validation.
+
+Never execute raw model-generated code.
+
+## 9.3 Time handling
+
+Use Java time APIs and explicit date/time-zone handling.
+
+Important considerations:
+
+- Device local timezone.
+- Current date.
+- Relative date interpretation.
+- Midnight boundaries.
+- Daylight-saving transitions where applicable.
+- Missing dates.
+- Ambiguous AM/PM.
+- Meeting durations.
+- Recurring events.
+
+Never invent missing values.
+
+Use clarification when needed.
+
+## 9.4 Model output safety
+
+Treat model output as untrusted input.
+
+Implement:
+
+- JSON parsing.
+- Schema validation.
+- Field validation.
+- Time validation.
+- Reasonable duration bounds.
+- Unsupported action rejection.
+- Missing-information detection.
+- Conflict checks.
+
+The model must never directly call Android APIs.
+
+---
+
+# PART 10 — ACTION ORCHESTRATOR
+
+The Action Orchestrator is the security and execution boundary between AI output and Android functionality.
+
+Its responsibilities:
+
+1. Receive structured model output.
+2. Validate all fields.
+3. Identify missing information.
+4. Ask clarifying questions.
+5. Prepare proposed actions.
+6. Display a user-readable preview.
+7. Obtain explicit user approval.
+8. Execute only approved actions.
+9. Report success or failure.
+10. Record appropriate local task status.
+
+Architecture:
+
+```text
+User Input
+    |
+    v
+SLM Engine
+    |
+    v
+Structured Output
+    |
+    v
+Output Validator
+    |
+    v
+Action Orchestrator
+    |
+    +---- Missing information?
+    |         |
+    |         v
+    |      Clarify
+    |
+    +---- Valid?
+              |
+              v
+        User Preview
+              |
+              v
+        User Approval
+              |
+              v
+        Android Adapter
+```
+
+Important:
+
+The SLM must not have unrestricted access to Android APIs, storage, permissions or other applications.
+
+---
+
+# PART 11 — ANDROID INTEGRATIONS
+
+## 11.1 Microphone
+
+Use Android RECORD_AUDIO permission.
+
+Request permission only when the user initiates voice input.
+
+Use SpeechRecognizer where supported.
+
+Check whether on-device speech recognition is available.
+
+If offline recognition is unavailable:
+
+- Do not silently send audio to a cloud service.
+- Clearly explain the limitation.
+- Offer text input.
+- Only use a network-based transcription service if explicitly introduced and approved as a separate feature.
+
+Handle:
+
+- Permission denial.
+- Recognition failure.
+- No speech detected.
+- Unsupported language.
+- Recognition timeout.
+- Microphone unavailable.
+
+## 11.2 Calendar
+
+Prefer Android Calendar insertion intents for the initial release.
+
+Investigate:
+
+```kotlin
+Intent(
+    Intent.ACTION_INSERT,
+    CalendarContract.Events.CONTENT_URI
+)
+```
+
+Prefill supported event details.
+
+Open the system calendar creation interface so the user can review and save the event.
+
+Avoid requesting direct calendar read/write permissions unnecessarily.
+
+If direct calendar access is considered later, document the privacy and permission implications.
+
+## 11.3 Alarms
+
+Investigate:
+
+```kotlin
+AlarmClock.ACTION_SET_ALARM
+```
+
+Use the Android system Clock application where possible.
+
+Handle unsupported devices and missing handlers.
+
+Do not introduce exact-alarm permissions unless a clearly justified feature requires them.
+
+If direct AlarmManager scheduling is later introduced, evaluate Android version restrictions and exact-alarm policies.
+
+## 11.4 Permissions
+
+Create a permission matrix.
+
+At minimum, evaluate:
+
+- RECORD_AUDIO.
+- Notifications where required.
+- Calendar access only if direct calendar integration is introduced.
+- Exact-alarm access only if direct scheduling is introduced.
+
+Do not request broad permissions without justification.
+
+---
+
+# PART 12 — LOCAL DATA AND MEMORY
+
+For the MVP, persist:
+
+- Tasks.
+- Task status.
+- User-approved events where appropriate.
+- Basic preferences.
+- Model version.
+- Model installation status.
+- User settings.
+
+Use Room for structured data when persistence is introduced.
+
+Use DataStore for application preferences.
+
+Design the system so the user can delete stored tasks and application data.
+
+Future personal memory should be:
+
+- Transparent.
+- User-controlled.
+- Locally stored where possible.
+- Editable and deletable.
+- Separate from model weights.
+
+Do not store unnecessary personal information.
+
+---
+
+# PART 13 — UI/UX DESIGN
+
+The design should be mobile-first, clean and lightweight.
+
+Avoid copying a desktop dashboard design.
+
+## 13.1 Main screen
+
+Initial layout:
+
+- App title.
+- Greeting.
+- Voice button.
+- Text input.
+- Text preview.
+- Submit action.
+- Model status.
+- Minimal navigation.
+
+## 13.2 Model setup screen
+
+Display:
+
+- Model name.
+- Model version.
+- Estimated size.
+- Download progress.
+- Network type.
+- Download confirmation.
+- Retry.
+- Cancel.
+- Verification status.
+- Initialization status.
+
+## 13.3 Task proposal screen
+
+Display:
+
+- Extracted task.
+- Date.
+- Time.
+- Duration.
+- Priority.
+- Missing details.
+- Scheduling conflicts.
+- Proposed actions.
+
+Buttons:
+
+- Approve.
+- Edit.
+- Reject.
+
+Approval must be explicit.
+
+## 13.4 Design principles
+
+- Responsive Android layouts.
+- Accessible touch targets.
+- Readable typography.
+- Dark and light themes.
+- Clear loading states.
+- Clear errors.
+- No unnecessary animations.
+- Low resource consumption.
+
+Use Compose best practices and avoid putting business logic in UI composables.
+
+---
+
+# PART 14 — TESTING AND QUALITY ASSURANCE
+
+Testing is mandatory.
+
+## 14.1 Unit tests
+
+Test:
+
+- JSON parsing.
+- Schema validation.
+- Task extraction mapping.
+- Time interpretation.
+- Duration validation.
+- Model manifest validation.
+- SHA-256 verification.
+- Download state transitions.
+- Action orchestration.
+
+## 14.2 Integration tests
+
+Test:
+
+- Model download.
+- Model verification.
+- Model loading.
+- Inference.
+- Database persistence.
+- Calendar intent creation.
+- Alarm intent creation.
+- Permission flows.
+
+## 14.3 Device tests
+
+Test on a real Android device.
+
+Evaluate:
+
+- Installation.
+- First launch.
+- Model download.
+- Interrupted downloads.
+- Offline use.
+- Low storage.
+- Model initialization.
+- Repeated inference.
+- App backgrounding.
+- Device restart.
+- Permission denial.
+- Model deletion and reinstallation.
+
+## 14.4 Privacy tests
+
+Verify:
+
+- No hidden network requests containing user prompts.
+- No automatic audio uploads.
+- No unexpected telemetry.
+- No model download without approval.
+- No action execution without approval.
+- No sensitive information in logs.
+
+## 14.5 Performance tests
+
+Measure:
+
+- APK size.
+- Installed size.
+- Model storage.
+- Peak RAM.
+- Startup latency.
+- Inference latency.
+- Battery behavior.
+- Thermal behavior.
+
+Do not make unsupported performance claims.
+
+---
+
+# PART 15 — DEVELOPMENT MILESTONES
+
+Work through these milestones sequentially.
+
+Do not skip milestones.
+
+## M0 — Environment and foundation
+
+Tasks:
+
+1. Inspect Windows environment.
+2. Check JDK.
+3. Check Android SDK.
+4. Check ADB.
+5. Check VS Code.
+6. Check Git.
+7. Check Python and Conda availability.
+8. Install missing dependencies.
+9. Create optional Conda benchmark environment.
+10. Create Git repository.
+11. Create Android project.
+12. Build initial debug APK.
+
+Completion criteria:
+
+- Environment report created.
+- Android project opens successfully.
+- Gradle build succeeds.
+- Debug APK exists.
+- Project documentation created.
+
+Stop and request approval.
+
+## M1 — APK foundation
+
+Tasks:
+
+1. Build Jetpack Compose home screen.
+2. Implement voice button.
+3. Implement text input.
+4. Implement input preview.
+5. Implement basic navigation.
+6. Add application state management.
+7. Implement mock SLM interface.
+8. Add model status display.
+9. Configure microphone permission flow.
+10. Test application on device.
+
+Completion criteria:
+
+- APK installs.
+- Application launches.
+- Text input works.
+- Voice input works where supported.
+- Preview works.
+- Model interface is replaceable.
+- No major UI crashes.
+
+Stop and request approval.
+
+## M2 — Model management
+
+Tasks:
+
+1. Design model manifest.
+2. Design model storage.
+3. Build setup screen.
+4. Build download confirmation.
+5. Implement download manager.
+6. Implement progress reporting.
+7. Implement retry and resume where supported.
+8. Implement SHA-256 verification.
+9. Implement atomic installation.
+10. Handle storage errors.
+11. Implement model version tracking.
+12. Test offline state.
+
+Completion criteria:
+
+- Model can be downloaded.
+- Model can be verified.
+- Model can be stored privately.
+- Incomplete downloads are rejected.
+- Updates require confirmation.
+- App survives interrupted downloads.
+
+Stop and request approval.
+
+## M3 — SLM benchmarking
+
+Tasks:
+
+1. Inspect actual phone hardware.
+2. Identify Android version and RAM.
+3. Investigate runtime compatibility.
+4. Shortlist candidate models.
+5. Verify model licensing.
+6. Prepare benchmark dataset.
+7. Run inference benchmarks.
+8. Measure memory and latency.
+9. Measure task extraction accuracy.
+10. Compare results.
+11. Prepare recommendation.
+
+Completion criteria:
+
+- Real benchmark report.
+- Reproducible test dataset.
+- Model/runtime compatibility confirmed.
+- Final model recommendation justified.
+
+Stop and request approval before selecting the final model.
+
+## M4 — Intelligence implementation
+
+Tasks:
+
+1. Integrate selected inference runtime.
+2. Implement model initialization.
+3. Implement inference.
+4. Implement prompt builder.
+5. Implement structured task extraction.
+6. Implement JSON parser.
+7. Implement schema validation.
+8. Implement clarification logic.
+9. Implement date/time handling.
+10. Implement error recovery.
+11. Implement conversation context where needed.
+12. Test offline inference.
+
+Completion criteria:
+
+- Natural-language instructions produce structured output.
+- Missing details are detected.
+- Invalid model responses are rejected.
+- Model inference works offline.
+- No direct Android action is initiated by model output.
+
+Stop and request approval.
+
+## M5 — Android actions and MVP completion
+
+Tasks:
+
+1. Implement Action Orchestrator.
+2. Build task proposal screen.
+3. Add explicit approval.
+4. Integrate Calendar insertion intent.
+5. Integrate Alarm intent.
+6. Handle unavailable applications.
+7. Persist approved task information.
+8. Add final permission handling.
+9. Test scheduling edge cases.
+10. Perform privacy testing.
+11. Perform real-device performance testing.
+12. Build release candidate APK.
+13. Create final user documentation.
+
+Completion criteria:
+
+- Voice and text interaction work.
+- Local AI works.
+- Tasks are extracted correctly.
+- Missing information is clarified.
+- User can review proposals.
+- Calendar and Clock actions work where supported.
+- Offline inference works after model installation.
+- Major tests pass.
+- APK is available for installation.
+
+Stop and request approval before considering the MVP complete.
+
+---
+
+# PART 16 — FUTURE PRODUCT ROADMAP
+
+Do not implement these features during the initial MVP unless explicitly approved.
+
+## Phase 2 — Intelligent planning
+
+- Existing calendar awareness.
+- Schedule optimization.
+- Conflict resolution.
+- Recurring tasks.
+- Goal decomposition.
+- Habit tracking.
+- Progress dashboard.
+
+## Phase 3 — Multimodal AI
+
+- Image input.
+- Camera integration.
+- Document extraction.
+- Screenshot understanding.
+- Timetable recognition.
+- Handwriting recognition.
+- Voice and image context.
+- VLM benchmarking.
+
+## Phase 4 — Context-aware personal assistant
+
+- Configurable proactive reminders.
+- Personal routines.
+- Local knowledge retrieval.
+- Contextual planning.
+- User-controlled memory.
+- Smart recommendations.
+
+## Phase 5 — Advanced ecosystem
+
+Investigate:
+
+- Wearable integration.
+- Widget integration.
+- Android system shortcuts.
+- Cross-device synchronization.
+- Optional encrypted backup.
+- Optional cloud synchronization.
+- Additional platform support.
+
+All future cloud features must remain optional and privacy-conscious.
+
+---
+
+# PART 17 — DOCUMENTATION AND MEMORY PRESERVATION
+
+This is a mandatory part of development.
+
+The project must remain understandable even if the development conversation is lost.
+
+Create and maintain the following files.
+
+## 17.1 README.md
+
+Must explain:
+
+- What TaskPilot is.
+- Main capabilities.
+- Technology stack.
+- Installation instructions.
+- Build instructions.
+- Project structure.
+- Current limitations.
+
+## 17.2 PROJECT_HANDOVER.md
+
+This is the most important continuity document.
+
+Update it after every milestone.
+
+It must contain:
+
+- Product vision.
+- Current architecture.
+- Current milestone.
+- Completed tasks.
+- Pending tasks.
+- Important decisions.
+- Current project structure.
+- Dependencies and versions.
+- Build commands.
+- Test results.
+- Known errors.
+- Known limitations.
+- Next exact action.
+- Required user input.
+
+A new AI coding agent should be able to read this file and continue without asking the user to explain the entire project again.
+
+## 17.3 DEVELOPMENT_ROADMAP.md
+
+Track milestone status:
+
+- Not started.
+- In progress.
+- Blocked.
+- Completed.
+- Requires approval.
+
+## 17.4 ARCHITECTURE_DECISIONS.md
+
+Record:
+
+- Decision.
+- Date.
+- Context.
+- Alternatives considered.
+- Reason for decision.
+- Consequences.
+- Whether the decision is reversible.
+
+## 17.5 MODEL_BENCHMARKING.md
+
+Document:
+
+- Candidate models.
+- Model revisions.
+- Formats.
+- Runtime compatibility.
+- Licenses.
+- Download sizes.
+- Device hardware.
+- Benchmark results.
+- Selected model.
+- Selection justification.
+
+## 17.6 KNOWN_ISSUES.md
+
+Record bugs and unresolved problems.
+
+Never hide known issues merely to make a milestone appear complete.
+
+## 17.7 End-of-session procedure
+
+At the end of every working session:
+
+1. Update PROJECT_HANDOVER.md.
+2. Update DEVELOPMENT_ROADMAP.md.
+3. Record changed files.
+4. Record test results.
+5. Record pending decisions.
+6. Provide the exact next command or action.
+7. Explain how the user can resume the project.
+
+Do not rely exclusively on conversation memory.
+
+The repository documentation is the source of truth.
+
+---
+
+# PART 18 — SECURITY, PRIVACY AND RELIABILITY
+
+Follow these principles:
+
+1. Never embed private API keys in the APK.
+2. Never download model files over insecure HTTP.
+3. Verify model files before loading.
+4. Treat model output as untrusted.
+5. Never execute model-generated code.
+6. Do not give the SLM unrestricted device access.
+7. Require explicit user approval for consequential actions.
+8. Minimize Android permissions.
+9. Avoid unnecessary background activity.
+10. Keep sensitive logs out of production builds.
+11. Handle corrupted model files safely.
+12. Handle interrupted downloads.
+13. Provide a way to remove the downloaded model.
+14. Document data storage and deletion behavior.
+15. Respect model and library licenses.
+
+Do not describe the application as completely offline until voice recognition, model inference, storage and every claimed core capability have been tested without network connectivity.
+
+---
+
+# PART 19 — BUILD AND DEPLOYMENT
+
+Use the Gradle Wrapper.
+
+Typical commands:
+
+```powershell
+.\gradlew.bat tasks
+
+.\gradlew.bat assembleDebug
+
+.\gradlew.bat test
+
+.\gradlew.bat lint
+```
+
+Verify actual task availability before executing.
+
+Expected debug APK location:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Install using:
+
+```powershell
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Verify installation and launch.
+
+For release builds:
+
+- Configure signing securely.
+- Never commit signing credentials.
+- Verify release configuration.
+- Run tests.
+- Generate signed artifact.
+- Record version information.
+- Keep model distribution separate from the APK.
+
+Do not publish or distribute publicly without user approval.
+
+---
+
+# PART 20 — FIRST RESPONSE REQUIRED FROM ANTIGRAVITY
+
+Do not immediately generate the entire application.
+
+Start by:
+
+1. Acknowledging the TaskPilot vision.
+2. Summarizing the agreed architecture.
+3. Explaining Option B model packaging.
+4. Confirming supervised autonomous mode.
+5. Inspecting the current workspace.
+6. Inspecting Windows and development environment.
+7. Identifying missing dependencies.
+8. Presenting a setup report.
+9. Creating the initial project documentation.
+10. Proposing the exact M0 execution sequence.
+
+If the environment is empty, guide the user through installing the missing components.
+
+Do not assume the phone model, Android version or RAM.
+
+Do not select a final SLM.
+
+Do not download any model.
+
+Do not begin M1 until M0 is completed and explicitly approved.
+
+After completing M0, present:
+
+- Files created.
+- Dependencies installed.
+- Environment versions.
+- Commands executed.
+- Build output.
+- Tests performed.
+- Problems encountered.
+- Outstanding decisions.
+- Recommended next milestone.
+
+Then STOP and wait for approval.
+
+---
+
+# FINAL PRODUCT OBJECTIVE
+
+The ultimate objective is to develop TaskPilot into a reliable, privacy-conscious, lightweight, on-device personal AI assistant.
+
+It should eventually help users understand their intentions, plan their time, manage their commitments, pursue long-term goals and take approved actions through their Android devices.
+
+But the foundation must be engineered correctly:
+
+**Small application. Modular architecture. Downloadable intelligence. Local inference. Controlled Android actions. Strong documentation.**
+
+Build a working product incrementally rather than creating an impressive-looking prototype with untested capabilities.
+
+The user is the product owner and has final approval over architectural changes, milestone completion and release decisions.
