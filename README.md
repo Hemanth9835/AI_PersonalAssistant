@@ -14,9 +14,10 @@ It accepts natural-language voice or text commands, extracts structured task pro
 
 ---
 
-## Technology Stack (Current M0 Baseline)
+## Technology Stack (Current M1 Baseline)
 
 - **Language & UI:** Kotlin `2.0.21`, Jetpack Compose (BOM `2024.12.01`), Material 3
+- **Lifecycle & State:** `lifecycle-runtime-compose` & `lifecycle-viewmodel-compose` (`2.8.7`), Kotlin `StateFlow`
 - **Build System:** Gradle Wrapper `8.11.1` (Kotlin DSL), AGP `8.7.3`
 - **JDK:** Portable Eclipse Temurin `17.0.21.1+2` (`E:\Android\jdk-17`)
 - **Android SDK:** CLI-only (`E:\Android\Sdk`), `compileSdk 35`, `minSdk 26`, `targetSdk 35`
@@ -43,7 +44,7 @@ Expected debug APK output:
 
 ---
 
-## Current Project Structure (M0)
+## Current Project Structure (M1)
 
 ```text
 ORBIT/
@@ -54,11 +55,30 @@ ORBIT/
 │       │   ├── AndroidManifest.xml
 │       │   ├── java/com/praxis/orbit/
 │       │   │   ├── MainActivity.kt
-│       │   │   └── ui/theme/Theme.kt
+│       │   │   ├── input/
+│       │   │   │   ├── SpeechInputManager.kt
+│       │   │   │   └── TextInputManager.kt
+│       │   │   ├── intelligence/
+│       │   │   │   ├── MockSLMEngine.kt
+│       │   │   │   └── SLMEngine.kt
+│       │   │   ├── models/
+│       │   │   │   ├── AppState.kt
+│       │   │   │   └── TaskResponse.kt
+│       │   │   ├── permissions/
+│       │   │   │   └── PermissionManager.kt
+│       │   │   └── ui/
+│       │   │       ├── HomeScreen.kt
+│       │   │       ├── OrbitViewModel.kt
+│       │   │       ├── TaskPreviewScreen.kt
+│       │   │       ├── components/ModelStatusCard.kt
+│       │   │       └── theme/Theme.kt
 │       │   └── res/
 │       └── test/
 │           └── java/com/praxis/orbit/
-│               └── OrbitFoundationTest.kt
+│               ├── OrbitFoundationTest.kt
+│               ├── input/TextInputManagerTest.kt
+│               ├── intelligence/MockSLMEngineTest.kt
+│               └── ui/OrbitViewModelTest.kt
 ├── docs/
 │   ├── ARCHITECTURE_DECISIONS.md
 │   ├── DEVELOPMENT_ROADMAP.md
@@ -84,8 +104,9 @@ ORBIT/
 
 ---
 
-## Current Status & Limitations (M0)
+## Current Status & Limitations (M1)
 
-- **Current Milestone:** M0 — Environment & Foundation (awaiting review/approval to begin M1).
-- **Implemented:** Minimal Jetpack Compose foundation screen (`0.1.0-m0`), Gradle wrapper & RAM-capped build setup, unit test baseline, and architecture/continuity docs.
-- **Not Yet Implemented (Planned for M1–M5):** Voice/text UI, `MockSLMEngine`, Option B model downloader, physical-phone SLM benchmarking, Room/DataStore persistence, and Calendar/Alarm action intents.
+- **Current Milestone:** M1 — APK Foundation (`0.1.0-m1`, awaiting physical-device install check and user approval to begin M2).
+- **Implemented & Unit-Tested:** Home screen, voice/text input controls, live input preview, `StateFlow` state management, `SLMEngine` + `MockSLMEngine`, privacy-first on-device `SpeechRecognizer` wrapper with text fallback, and `TaskPreviewScreen` (14 unit tests passing).
+- **Pending Verification:** Physical Android device installation and interactive UI/voice test via `adb` (no USB phone attached yet).
+- **Not Yet Implemented (Planned for M2–M5):** Option B HTTPS model downloader/verifier, physical-phone SLM benchmarking, on-device SLM inference runtime, Room/DataStore persistence, and Calendar/Alarm action intents.

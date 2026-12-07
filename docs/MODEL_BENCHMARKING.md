@@ -1,6 +1,12 @@
 # Orbit — SLM Benchmarking Plan (Executed in Milestone M3)
 
-> **Status:** Planning baseline only. No model has been selected or downloaded in M0.
+> **Status:** Planning baseline only. No model has been selected or downloaded yet; target hardware has now been inspected via Wireless ADB.
+
+## Target Physical Device Baseline
+- **Device:** Redmi Note 13 Pro+ 5G (`23090RA98I`)
+- **SoC / ABI:** MediaTek `MT6886` (`arm64-v8a`) — ensure M3 evaluates CPU (`arm64-v8a` XNNPACK/KleidiAI/NEON) and GPU/MediaTek NeuroPilot compatibility rather than assuming Snapdragon NPU delegates.
+- **RAM / Storage:** `11,659,224 kB` (~11.12 GB) RAM • `327 GB` free `/data`
+- **OS:** Android `16` (`SDK 36`)
 
 ## 1. Candidate Models to Evaluate in M3
 1. `Qwen3-0.6B-Instruct`

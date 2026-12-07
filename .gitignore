@@ -30,7 +30,7 @@ Thumbs.db
 desktop.ini
 
 # Downloaded / local SLM model weights (Option B: never commit weights)
-models/
+/models/
 *.gguf
 *.litertlm
 *.tflite

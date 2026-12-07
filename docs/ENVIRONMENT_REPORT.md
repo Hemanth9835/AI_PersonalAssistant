@@ -48,3 +48,16 @@
 To keep VS Code lightweight under ~3.6 GB free RAM:
 - **Required:** None strictly needed for CLI builds (`.\gradlew.bat`), though basic Kotlin syntax highlighting (`fwcd.kotlin` or `mathiasfrohlich.Kotlin`) is optional and lightweight.
 - **Avoid:** Heavy Java/Gradle language server packs (such as `Extension Pack for Java`) which consume ~1 GB+ RAM in the background.
+
+---
+
+## 5. Target Physical Android Device (Inspected via Wireless ADB)
+
+| Property | Observed Value |
+|---|---|
+| **Market Name / Model** | Redmi Note 13 Pro+ 5G (`23090RA98I`, `zircon_in`) |
+| **OS / API Level** | Android `16` (`SDK 36`), HyperOS `OS3.0.301.0.WNOINXM` |
+| **SoC / ABI** | MediaTek `MT6886` (`arm64-v8a`) |
+| **Total Memory (`MemTotal`)** | `11,659,224 kB` (~11.12 GB) |
+| **Internal Storage (`/data`)** | `464 GB` total • `327 GB` available (`30%` used) |
+| **Connection Method** | Wireless ADB over Wi-Fi (`192.168.0.136:45543`) |
