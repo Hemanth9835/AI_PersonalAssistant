@@ -28,8 +28,8 @@ fun ModelStatusCard(
 ) {
     val (headline, subtitle, containerColor) = when (status) {
         ModelStatus.MOCK_READY -> Triple(
-            "Model: Not downloaded yet (Mock Preview Active)",
-            "$engineName • Real model download arrives in M2.",
+            "Weights: Not Downloaded (Mock Preview Active)",
+            "$engineName • Tap Setup for Option B model management.",
             MaterialTheme.colorScheme.secondaryContainer
         )
         ModelStatus.READY -> Triple(
@@ -78,7 +78,7 @@ fun ModelStatusCard(
                 )
             }
             TextButton(onClick = onDetailsClick) {
-                Text("Details")
+                Text("Setup")
             }
         }
     }

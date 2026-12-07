@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.praxis.orbit.models.OrbitScreen
 import com.praxis.orbit.permissions.PermissionManager
 import com.praxis.orbit.ui.HomeScreen
+import com.praxis.orbit.ui.ModelSetupScreen
 import com.praxis.orbit.ui.OrbitViewModel
 import com.praxis.orbit.ui.TaskPreviewScreen
 import com.praxis.orbit.ui.theme.OrbitTheme
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                BackHandler(enabled = uiState.currentScreen == OrbitScreen.TaskPreview) {
+                BackHandler(enabled = uiState.currentScreen != OrbitScreen.Home) {
                     orbitViewModel.onNavigateHome()
                 }
 
@@ -79,7 +80,7 @@ class MainActivity : ComponentActivity() {
                                 onInputChanged = orbitViewModel::onInputTextChanged,
                                 onClearClick = orbitViewModel::onClearInput,
                                 onSubmitClick = orbitViewModel::onSubmitInput,
-                                onOpenModelInfo = orbitViewModel::onOpenModelInfo,
+                                onOpenModelInfo = orbitViewModel::onOpenModelSetup,
                                 onDismissModelInfo = orbitViewModel::onDismissModelInfo,
                                 modifier = Modifier.padding(innerPadding)
                             )
@@ -89,6 +90,27 @@ class MainActivity : ComponentActivity() {
                             TaskPreviewScreen(
                                 response = uiState.lastTaskResponse,
                                 engineName = uiState.activeEngineName,
+                                onBackHome = orbitViewModel::onNavigateHome,
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+
+                        OrbitScreen.ModelSetup -> {
+                            ModelSetupScreen(
+                                installState = uiState.modelInstallState,
+                                engineStatus = uiState.modelStatus,
+                                activeEngineName = uiState.activeEngineName,
+                                allowMeteredDownload = uiState.allowMeteredDownload,
+                                showDeleteConfirm = uiState.showDeleteModelConfirm,
+                                onToggleAllowMetered = orbitViewModel::onToggleAllowMetered,
+                                onRequestDownload = orbitViewModel::onRequestModelDownload,
+                                onConfirmDownload = orbitViewModel::onConfirmModelDownload,
+                                onCancelDownload = orbitViewModel::onCancelModelDownload,
+                                onRetryOrResume = orbitViewModel::onConfirmModelDownload,
+                                onRefreshStatus = orbitViewModel::onRefreshModelState,
+                                onRequestDeleteModel = orbitViewModel::onRequestDeleteModel,
+                                onDismissDeleteModel = orbitViewModel::onDismissDeleteModel,
+                                onConfirmDeleteModel = orbitViewModel::onConfirmDeleteModel,
                                 onBackHome = orbitViewModel::onNavigateHome,
                                 modifier = Modifier.padding(innerPadding)
                             )

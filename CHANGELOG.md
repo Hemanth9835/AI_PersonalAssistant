@@ -2,6 +2,18 @@
 
 All notable changes to **Orbit** will be documented in this file.
 
+## [0.1.0-m2] - 2026-12-07
+### Added (Milestone M2 — Model Management)
+- Implemented Option B model management stack under `com.praxis.orbit.modelmanager`:
+  - `ModelManifest` + `ModelManifestValidator` (HTTPS-only enforcement, 64-char SHA-256 regex, path-traversal filename checks, minimum app version check).
+  - `ModelVerifier` (streaming 64 KB buffer SHA-256 & byte-size validation).
+  - `ModelStorage` (`files/models/active/` + `temporary/` + rollback backup for atomic installation, storage safety margin check, stale partial cleanup, and user model deletion).
+  - `ModelDownloader` + `ModelDownloadWorker` (OkHttp `4.12.0` + WorkManager `2.10.0` with HTTP `Range` resume, progress callbacks, cancellation, and retries).
+  - `AndroidNetworkMonitor` + `DataStoreModelMetadataStore` (`datastore-preferences 1.1.1`) for metered-network confirmation and offline persistence.
+  - `ModelManager` state machine enforcing explicit user consent before downloads/updates and preserving older active models if an update fails verification.
+- Added `ModelSetupScreen` (`OrbitScreen.ModelSetup`) wired to `OrbitViewModel` and `MainActivity`, enforcing `android:usesCleartextTraffic="false"` in `AndroidManifest.xml`.
+- Added 19 new M2 unit and OkHttp `MockWebServer` integration tests (`ModelManifestTest`, `ModelVerifierTest`, `ModelStorageTest`, `ModelManagerDownloadTest`; 33 total unit/integration tests passing) and built `app-debug.apk` (`11,113,893 bytes`).
+
 ## [0.1.0-m1] - 2026-12-07
 ### Added (Milestone M1 — APK Foundation)
 - Added Jetpack Compose `HomeScreen`, `TaskPreviewScreen`, and `ModelStatusCard` with accessible touch targets and light/dark `OrbitTheme`.

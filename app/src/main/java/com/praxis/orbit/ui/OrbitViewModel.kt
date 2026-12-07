@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.praxis.orbit.BuildConfig
 import com.praxis.orbit.input.PromptValidation
 import com.praxis.orbit.input.SpeechInputManager
 import com.praxis.orbit.input.TextInputManager
@@ -11,33 +12,60 @@ import com.praxis.orbit.input.VoiceEvent
 import com.praxis.orbit.input.VoiceInputController
 import com.praxis.orbit.intelligence.MockSLMEngine
 import com.praxis.orbit.intelligence.SLMEngine
+import com.praxis.orbit.modelmanager.AndroidNetworkMonitor
+import com.praxis.orbit.modelmanager.DataStoreModelMetadataStore
+import com.praxis.orbit.modelmanager.ModelDownloader
+import com.praxis.orbit.modelmanager.ModelManager
+import com.praxis.orbit.modelmanager.ModelStorage
+import com.praxis.orbit.modelmanager.ModelVerifier
 import com.praxis.orbit.models.AppState
 import com.praxis.orbit.models.InputMode
 import com.praxis.orbit.models.ModelStatus
 import com.praxis.orbit.models.OrbitScreen
 import com.praxis.orbit.models.VoiceRecognitionState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
- * Central reactive state holder for Orbit M1 UI, input modes, and SLMEngine execution.
+ * Central reactive state holder for Orbit UI, input modes, SLMEngine, and Option B ModelManager.
  */
 class OrbitViewModel(
     private val slmEngine: SLMEngine = MockSLMEngine(),
     private val textInputManager: TextInputManager = TextInputManager(),
-    private val voiceInputController: VoiceInputController
+    private val voiceInputController: VoiceInputController,
+    private val modelManager: ModelManager? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        AppState(activeEngineName = slmEngine.engineName)
+        AppState(
+            activeEngineName = slmEngine.engineName,
+            modelInstallState = modelManager?.state?.value
+        )
     )
     val uiState: StateFlow<AppState> = _uiState.asStateFlow()
 
+    private var downloadJob: Job? = null
+
     init {
         initializeEngine()
+        observeModelManager()
+    }
+
+    private fun observeModelManager() {
+        val manager = modelManager ?: return
+        viewModelScope.launch {
+            manager.refreshState()
+        }
+        viewModelScope.launch {
+            manager.state.collect { installState ->
+                _uiState.update { it.copy(modelInstallState = installState) }
+            }
+        }
     }
 
     private fun initializeEngine() {
@@ -249,8 +277,60 @@ class OrbitViewModel(
         _uiState.update { it.copy(currentScreen = OrbitScreen.Home) }
     }
 
+    fun onOpenModelSetup() {
+        _uiState.update { it.copy(currentScreen = OrbitScreen.ModelSetup) }
+        onRefreshModelState()
+    }
+
+    fun onRefreshModelState() {
+        val manager = modelManager ?: return
+        viewModelScope.launch {
+            manager.refreshState()
+        }
+    }
+
+    fun onRequestModelDownload() {
+        val manager = modelManager ?: return
+        viewModelScope.launch {
+            manager.requestDownloadConfirmation()
+        }
+    }
+
+    fun onToggleAllowMetered(allow: Boolean) {
+        _uiState.update { it.copy(allowMeteredDownload = allow) }
+    }
+
+    fun onConfirmModelDownload() {
+        val manager = modelManager ?: return
+        if (downloadJob?.isActive == true) return
+        val allowMetered = _uiState.value.allowMeteredDownload
+        downloadJob = viewModelScope.launch {
+            manager.confirmAndStartDownload(allowMetered = allowMetered)
+        }
+    }
+
+    fun onCancelModelDownload() {
+        modelManager?.cancelDownload(discardPartial = false)
+    }
+
+    fun onRequestDeleteModel() {
+        _uiState.update { it.copy(showDeleteModelConfirm = true) }
+    }
+
+    fun onDismissDeleteModel() {
+        _uiState.update { it.copy(showDeleteModelConfirm = false) }
+    }
+
+    fun onConfirmDeleteModel() {
+        _uiState.update { it.copy(showDeleteModelConfirm = false) }
+        val manager = modelManager ?: return
+        viewModelScope.launch {
+            manager.deleteModel()
+        }
+    }
+
     fun onOpenModelInfo() {
-        _uiState.update { it.copy(showModelInfoDialog = true) }
+        onOpenModelSetup()
     }
 
     fun onDismissModelInfo() {
@@ -258,6 +338,8 @@ class OrbitViewModel(
     }
 
     override fun onCleared() {
+        downloadJob?.cancel()
+        modelManager?.cancelDownload(discardPartial = false)
         voiceInputController.release()
         slmEngine.release()
         super.onCleared()
@@ -266,10 +348,20 @@ class OrbitViewModel(
     class Factory(private val appContext: Context) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val safeAppContext = appContext.applicationContext
+            val manager = ModelManager(
+                storage = ModelStorage(File(safeAppContext.filesDir, "models")),
+                downloader = ModelDownloader(),
+                verifier = ModelVerifier(),
+                networkMonitor = AndroidNetworkMonitor(safeAppContext),
+                metadataStore = DataStoreModelMetadataStore(safeAppContext),
+                appVersion = BuildConfig.VERSION_NAME
+            )
             return OrbitViewModel(
                 slmEngine = MockSLMEngine(),
                 textInputManager = TextInputManager(),
-                voiceInputController = SpeechInputManager(appContext.applicationContext)
+                voiceInputController = SpeechInputManager(safeAppContext),
+                modelManager = manager
             ) as T
         }
     }

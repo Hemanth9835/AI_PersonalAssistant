@@ -14,10 +14,11 @@ It accepts natural-language voice or text commands, extracts structured task pro
 
 ---
 
-## Technology Stack (Current M1 Baseline)
+## Technology Stack (Current M2 Baseline)
 
 - **Language & UI:** Kotlin `2.0.21`, Jetpack Compose (BOM `2024.12.01`), Material 3
 - **Lifecycle & State:** `lifecycle-runtime-compose` & `lifecycle-viewmodel-compose` (`2.8.7`), Kotlin `StateFlow`
+- **Model Management (M2):** OkHttp `4.12.0`, WorkManager `2.10.0`, Jetpack DataStore (`1.1.1`)
 - **Build System:** Gradle Wrapper `8.11.1` (Kotlin DSL), AGP `8.7.3`
 - **JDK:** Portable Eclipse Temurin `17.0.21.1+2` (`E:\Android\jdk-17`)
 - **Android SDK:** CLI-only (`E:\Android\Sdk`), `compileSdk 35`, `minSdk 26`, `targetSdk 35`
@@ -44,7 +45,7 @@ Expected debug APK output:
 
 ---
 
-## Current Project Structure (M1)
+## Current Project Structure (M2)
 
 ```text
 ORBIT/
@@ -61,6 +62,15 @@ ORBIT/
 │       │   │   ├── intelligence/
 │       │   │   │   ├── MockSLMEngine.kt
 │       │   │   │   └── SLMEngine.kt
+│       │   │   ├── modelmanager/
+│       │   │   │   ├── ModelDownloader.kt
+│       │   │   │   ├── ModelDownloadWorker.kt
+│       │   │   │   ├── ModelManager.kt
+│       │   │   │   ├── ModelManifest.kt
+│       │   │   │   ├── ModelPreferencesStore.kt
+│       │   │   │   ├── ModelStorage.kt
+│       │   │   │   ├── ModelVerifier.kt
+│       │   │   │   └── NetworkStatusChecker.kt
 │       │   │   ├── models/
 │       │   │   │   ├── AppState.kt
 │       │   │   │   └── TaskResponse.kt
@@ -68,6 +78,7 @@ ORBIT/
 │       │   │   │   └── PermissionManager.kt
 │       │   │   └── ui/
 │       │   │       ├── HomeScreen.kt
+│       │   │       ├── ModelSetupScreen.kt
 │       │   │       ├── OrbitViewModel.kt
 │       │   │       ├── TaskPreviewScreen.kt
 │       │   │       ├── components/ModelStatusCard.kt
@@ -78,6 +89,11 @@ ORBIT/
 │               ├── OrbitFoundationTest.kt
 │               ├── input/TextInputManagerTest.kt
 │               ├── intelligence/MockSLMEngineTest.kt
+│               ├── modelmanager/
+│               │   ├── ModelManagerDownloadTest.kt
+│               │   ├── ModelManifestTest.kt
+│               │   ├── ModelStorageTest.kt
+│               │   └── ModelVerifierTest.kt
 │               └── ui/OrbitViewModelTest.kt
 ├── docs/
 │   ├── ARCHITECTURE_DECISIONS.md
@@ -104,9 +120,8 @@ ORBIT/
 
 ---
 
-## Current Status & Limitations (M1)
+## Current Status & Limitations (M2)
 
-- **Current Milestone:** M1 — APK Foundation (`0.1.0-m1`, awaiting physical-device install check and user approval to begin M2).
-- **Implemented & Unit-Tested:** Home screen, voice/text input controls, live input preview, `StateFlow` state management, `SLMEngine` + `MockSLMEngine`, privacy-first on-device `SpeechRecognizer` wrapper with text fallback, and `TaskPreviewScreen` (14 unit tests passing).
-- **Pending Verification:** Physical Android device installation and interactive UI/voice test via `adb` (no USB phone attached yet).
-- **Not Yet Implemented (Planned for M2–M5):** Option B HTTPS model downloader/verifier, physical-phone SLM benchmarking, on-device SLM inference runtime, Room/DataStore persistence, and Calendar/Alarm action intents.
+- **Current Milestone:** M2 — Model Management (`0.1.0-m2`, awaiting user approval to commit and begin M3).
+- **Implemented & Verified:** Option B model manifest validator, resumable HTTPS `ModelDownloader` + `WorkManager`, streaming SHA-256 `ModelVerifier`, atomic `ModelStorage`, DataStore persistence, `AndroidNetworkMonitor`, `ModelSetupScreen`, and 33 passing unit/integration tests.
+- **Not Yet Implemented (Planned for M3–M5):** Physical-phone SLM benchmarking (M3), on-device SLM inference runtime integration & `java.time` resolver (M4), Room task persistence & per-task Calendar/Alarm intent execution (M5).

@@ -12,8 +12,8 @@
 | **Testing (M0)** | JUnit 4 | `4.13.2` | Unit tests (`testDebugUnitTest`) |
 | **State Management (M1+)** | Kotlin Flow / StateFlow | Standard coroutines | Reactive UI & orchestrator state |
 | **Voice Input (M1+)** | Android `SpeechRecognizer` | Runtime on-device check (`API 31+`) | Local transcription with text fallback |
-| **Model Downloads (M2+)** | OkHttp + WorkManager | Planned for M2 | User-approved HTTPS download & SHA-256 verification |
-| **Local Storage (M2/M5)** | Jetpack DataStore + Room | Planned for M2/M5 | Preferences/model status + structured tasks |
+| **Model Downloads (M2)** | OkHttp + WorkManager | `4.12.0`, `2.10.0` | User-approved HTTPS download, Range resume & SHA-256 verification |
+| **Local Storage (M2/M5)** | Jetpack DataStore (`preferences`) + Room (M5) | `1.1.1` (DataStore) | Model status persistence + structured tasks (M5) |
 | **On-Device SLM (M3/M4)** | `SLMEngine` interface (LiteRT-LM / llama.cpp evaluated in M3) | TBD in M3 benchmarks | Local natural-language extraction |
 | **System Actions (M5)** | Android Intents (`CalendarContract`, `AlarmClock`) | Planned for M5 | Per-task explicit user-approved scheduling |
 | **Backend** | None | N/A | Zero backend in MVP |

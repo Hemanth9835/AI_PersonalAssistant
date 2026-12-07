@@ -4,9 +4,9 @@
 
 **Last Updated:** 2026-12-07  
 **Project Name:** Orbit (`com.praxis.orbit`)  
-**Current Version:** `0.1.0-m1`  
-**Git Baseline:** M0 committed at `7f468b2` (`M1` changes in working tree awaiting verification/commit)  
-**Current Milestone:** **M1 — APK Foundation (Code/Build Complete — Pending Device Verification & User Approval for M2)**
+**Current Version:** `0.1.0-m2`  
+**Git Baseline:** M0 committed at `7f468b2`, M1 committed at `aaac730` (`M2` changes ready in working tree for review/commit)  
+**Current Milestone:** **M2 — Model Management (Implemented & Tested — Awaiting User Approval for M3)**
 
 ---
 
@@ -16,70 +16,76 @@ Orbit is a lightweight, privacy-first, offline-capable (post-model-download) And
 
 ---
 
-## 2. Current Architecture (M1)
+## 2. Current Architecture (M2)
 
-- **Option B Model Packaging:** APK ships without model weights; `ModelStatusCard` and info dialog explain upcoming M2 download/verification setup.
-- **UI & State Layer:** `MainActivity` collects `OrbitViewModel.uiState` (`StateFlow<AppState>`) and switches cleanly between `HomeScreen` and `TaskPreviewScreen` (with `BackHandler`).
-- **Input & Permission Layer:**
-  - `TextInputManager`: whitespace collapsing, non-blank validation, 1000-char limit.
-  - `PermissionManager`: checks `RECORD_AUDIO` only when the user taps **Voice Input**.
-  - `SpeechInputManager` (`VoiceInputController`): checks Android 12+ (`API 31+`) `SpeechRecognizer.isOnDeviceRecognitionAvailable()` and uses `createOnDeviceSpeechRecognizer()`; never silently falls back to cloud audio recognition (`VoiceEvent.OfflineUnavailable` redirects cleanly to text mode).
-- **Replaceable AI Layer:** `SLMEngine` interface implemented in M1 by deterministic `MockSLMEngine` returning canonical v1 `TaskResponse` (`requiresApproval = true`, missing details flagged without invention).
+- **Option B Model Packaging (`com.praxis.orbit.modelmanager`):**
+  - `ModelManifest` & `ModelManifestValidator`: HTTPS-only URL checks, 64-char hex SHA-256, safe filename regex, byte bounds, and semantic `minimumAppVersion` check.
+  - `ModelStorage`: Private internal layout (`files/models/active/<file>` + `model-metadata.json`, `files/models/temporary/model.partial` + `.meta`, temporary backup/rollback during atomic install), 64 MB storage headroom check, and clean model deletion.
+  - `ModelDownloader` & `ModelDownloadWorker`: OkHttp `4.12.0` streaming downloader with HTTP `Range` resume, progress callbacks, cancellation, early-EOF handling, and bounded retries, backed by WorkManager `2.10.0`.
+  - `ModelVerifier`: Streaming 64 KB buffer SHA-256 and exact byte-size check before installation.
+  - `AndroidNetworkMonitor` & `DataStoreModelMetadataStore`: Unmetered/metered/offline detection and DataStore `1.1.1` persistence.
+  - `ModelManager`: State machine gating every download and update behind explicit user consent (`AwaitingUserConfirmation`).
+- **UI & Input Layer:** `MainActivity` navigates between `HomeScreen`, `TaskPreviewScreen`, and `ModelSetupScreen` via `OrbitViewModel` (`StateFlow<AppState>`). `SLMEngine` remains backed by `MockSLMEngine` until M3 selects the real SLM and M4 integrates its runtime.
 
 ---
 
-## 3. Completed Milestones & Tasks
+## 3. Completed Milestones
 
-- **M0 (Completed & Committed `7f468b2`):** Portable Temurin JDK `17.0.21.1+2`, CLI Android SDK (`E:\Android\Sdk`), Gradle `8.11.1` wrapper (`GRADLE_USER_HOME=E:\Android\.gradle`), RAM-capped `gradle.properties`, Git repo, and core docs.
-- **M1 (Implemented & Build/Test Verified):**
-  - Updated `AndroidManifest.xml` (`RECORD_AUDIO` + `<queries>` for `RecognitionService`).
-  - Implemented `TaskResponse`, `AppState`, `SLMEngine`, `MockSLMEngine`, `PermissionManager`, `TextInputManager`, `SpeechInputManager`, `OrbitViewModel`, `ModelStatusCard`, `HomeScreen`, `TaskPreviewScreen`, and `MainActivity`.
-  - Added unit tests: `MockSLMEngineTest` (4), `TextInputManagerTest` (3), `OrbitViewModelTest` (5), plus `OrbitFoundationTest` (2).
+- **M0 (Committed `7f468b2`):** Portable Temurin JDK `17.0.21.1+2`, CLI Android SDK (`E:\Android\Sdk`), Gradle `8.11.1` wrapper (`GRADLE_USER_HOME=E:\Android\.gradle`), RAM-capped `gradle.properties`, Git repo, and core docs.
+- **M1 (Committed `aaac730`):** Compose UI, `OrbitViewModel`, `SLMEngine` + `MockSLMEngine`, `TextInputManager`, `PermissionManager`, privacy-first `SpeechInputManager`, and Redmi Note 13 Pro+ 5G (`23090RA98I`) hardware inspection.
+- **M2 (Implemented & Verified):** Complete Option B `modelmanager/` stack, `ModelSetupScreen`, manifest `usesCleartextTraffic="false"`, and 19 new unit/`MockWebServer` tests.
 
 ---
 
 ## 4. Pending Tasks
 
-- **M1 Task 10 (Physical Device Test):** Wireless ADB connected (`192.168.0.136:45543`, Redmi Note 13 Pro+ 5G `23090RA98I`, Android 16 / SDK 36, MediaTek `MT6886`, `arm64-v8a`, ~11.12 GB RAM, 327 GB free). Direct `adb install -r` hit Xiaomi HyperOS `INSTALL_FAILED_USER_RESTRICTED`, so `app-debug.apk` (`9,535,033 bytes`) was pushed to `/sdcard/Download/Orbit-0.1.0-m1.apk`. Pending user install confirmation & live launch/voice test.
-- **M1 Approval & Git Commit:** Obtain user approval for M1 and commit M1 changes before beginning **Milestone M2 (Model Management)**.
-- **M2 Tasks (Next Milestone):** Versioned `ModelManifest`, `ModelStorage` (`files/models/active/` & `temporary/`), `ModelSetupScreen`, download confirmation & network check, OkHttp/WorkManager downloader with retry/resume/progress, SHA-256 `ModelVerifier`, atomic install, and delete/update flow.
+- **M2 Review & Commit:** User approval of Milestone M2 and committing M2 changes before **Milestone M3 (SLM Benchmarking)**.
+- **M3 Tasks (Next Milestone):**
+  1. Confirm physical phone hardware baseline (`Redmi Note 13 Pro+ 5G`, Android `16 / SDK 36`, MediaTek `MT6886`, `arm64-v8a`, `~11.12 GB` RAM, `327 GB` free).
+  2. Create minimal Python benchmark environment (`orbit-bench`) and 50+ natural-language command dataset.
+  3. Evaluate candidate runtimes (LiteRT-LM vs llama.cpp Android on MediaTek `MT6886` CPU/GPU) and candidate models (`Qwen3-0.6B-Instruct`, `FunctionGemma-270M`, `Gemma 3-270M-IT`, `Gemma 3-1B-IT`, fallback `Qwen2.5-0.5B` / `Llama-3.2-1B`).
+  4. Present real-device metrics & model recommendation for user approval before selecting final SLM.
 
 ---
 
-## 5. Key Decisions & Dependencies
+## 5. Pinned Dependencies (M2)
 
 - **Gradle Wrapper:** `8.11.1` | **AGP:** `8.7.3` | **Kotlin & Compose Compiler:** `2.0.21`
-- **Compose BOM:** `2024.12.01` | **AndroidX:** `core-ktx 1.15.0`, `lifecycle-runtime-ktx / runtime-compose / viewmodel-compose 2.8.7`, `activity-compose 1.9.3`
-- **Testing:** `junit 4.13.2`, `kotlinx-coroutines-test 1.9.0`
+- **Compose BOM:** `2024.12.01` | **AndroidX:** `core-ktx 1.15.0`, `lifecycle-* 2.8.7`, `activity-compose 1.9.3`
+- **M2 Libraries:** `okhttp 4.12.0`, `work-runtime-ktx 2.10.0`, `datastore-preferences 1.1.1`
+- **Testing:** `junit 4.13.2`, `kotlinx-coroutines-test 1.9.0`, `okhttp-mockwebserver 4.12.0`, `org.json:json 20240303`
 - **SDK Targets:** `compileSdk 35`, `minSdk 26`, `targetSdk 35`
 
 ---
 
-## 6. Build Commands & Verified Results (M1)
+## 6. Build Commands & Verified Results (M2)
 
 ```powershell
 .\gradlew.bat testDebugUnitTest --no-daemon --console=plain
 .\gradlew.bat assembleDebug --no-daemon --console=plain
 ```
 
-- **Unit Tests (`testDebugUnitTest`):** `BUILD SUCCESSFUL` — **14 tests, 0 failures, 0 errors, 0 skipped**:
-  - `OrbitFoundationTest`: 2 passed
-  - `MockSLMEngineTest`: 4 passed
-  - `TextInputManagerTest`: 3 passed
-  - `OrbitViewModelTest`: 5 passed
-- **Debug APK (`assembleDebug`):** `BUILD SUCCESSFUL` — Output: `app/build/outputs/apk/debug/app-debug.apk` (**9,535,033 bytes** / ~9.09 MB).
-- **Post-Build Laptop State:** `FreeRAM_GB = 3.81 GB`, **0 lingering `java.exe` processes**.
+- **Unit & MockWebServer Tests (`testDebugUnitTest`):** `BUILD SUCCESSFUL` — **33 tests, 0 failures, 0 errors, 0 skipped**:
+  - `OrbitFoundationTest`: 2
+  - `TextInputManagerTest`: 3
+  - `MockSLMEngineTest`: 4
+  - `OrbitViewModelTest`: 5
+  - `ModelManifestTest`: 5
+  - `ModelVerifierTest`: 4
+  - `ModelStorageTest`: 4
+  - `ModelManagerDownloadTest`: 6
+- **Debug APK (`assembleDebug`):** `BUILD SUCCESSFUL` — Output: `app/build/outputs/apk/debug/app-debug.apk` (**11,113,893 bytes** / ~10.60 MB).
+- **Post-Build Laptop State:** `FreeRAM_GB = 4.53 GB`, **0 lingering `java.exe` processes**.
 
 ---
 
 ## 7. Known Errors / Limitations
 
-- Wireless `adb install -r` on Xiaomi HyperOS (`OS3.0.301.0.WNOINXM`) hit `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`; APK staged at `/sdcard/Download/Orbit-0.1.0-m1.apk` via `adb push` pending on-phone tap-to-install (or enabling "Install via USB").
-- `MockSLMEngine` uses deterministic regex/clause rules for M1 preview only; real on-device SLM inference arrives in M4 after M3 benchmarking.
+- No real SLM manifest URL is bundled yet because final SLM selection intentionally happens after **M3** benchmarking.
+- Physical phone live download testing of `ModelSetupScreen` against a real HTTPS endpoint is pending M3 candidate model verification (all downloader/resume/hash/offline flows are currently verified against `MockWebServer`).
 
 ---
 
 ## 8. Next Exact Action & Required User Input
 
-- **Test Orbit M1 on Redmi Note 13 Pro+ 5G Now:** Either tap **`Orbit-0.1.0-m1.apk`** in the phone's **Files → Downloads** folder to install, OR enable **Install via USB** in Developer options and tell me to retry `adb install -r`.
-- **Required User Input:** Confirm once Orbit opens and works on your phone (text input, preview, voice check), and approve committing M1 and starting **Milestone M2 — Model Management**.
+- **Required User Input:** Confirm whether you approve **Milestone M2 — Model Management** and want me to commit M2 and proceed to **Milestone M3 — SLM Benchmarking**.

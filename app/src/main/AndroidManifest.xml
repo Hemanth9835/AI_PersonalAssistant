@@ -3,6 +3,9 @@
 
     <!-- Requested at runtime ONLY when the user explicitly initiates voice input. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Used strictly for user-approved HTTPS model downloads and connection-type checks. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Required on Android 11+ (API 30+) so SpeechRecognizer availability checks resolve cleanly. -->
     <queries>
@@ -15,7 +18,8 @@
         android:allowBackup="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Orbit">
+        android:theme="@style/Theme.Orbit"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

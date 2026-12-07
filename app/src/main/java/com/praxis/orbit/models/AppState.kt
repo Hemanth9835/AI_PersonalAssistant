@@ -1,5 +1,7 @@
 package com.praxis.orbit.models
 
+import com.praxis.orbit.modelmanager.ModelInstallState
+
 enum class ModelStatus {
     NOT_INSTALLED,
     MOCK_READY,
@@ -25,10 +27,11 @@ enum class VoiceRecognitionState {
 sealed interface OrbitScreen {
     data object Home : OrbitScreen
     data object TaskPreview : OrbitScreen
+    data object ModelSetup : OrbitScreen
 }
 
 /**
- * Reactive UI state for the Orbit M1 foundation.
+ * Reactive UI state for Orbit.
  */
 data class AppState(
     val currentScreen: OrbitScreen = OrbitScreen.Home,
@@ -41,6 +44,9 @@ data class AppState(
     val micPermissionRationaleNeeded: Boolean = false,
     val modelStatus: ModelStatus = ModelStatus.NOT_INSTALLED,
     val activeEngineName: String = "Mock SLM Engine (M1 Preview)",
+    val modelInstallState: ModelInstallState? = null,
+    val allowMeteredDownload: Boolean = false,
+    val showDeleteModelConfirm: Boolean = false,
     val showModelInfoDialog: Boolean = false,
     val isUnderstanding: Boolean = false,
     val lastTaskResponse: TaskResponse? = null,
