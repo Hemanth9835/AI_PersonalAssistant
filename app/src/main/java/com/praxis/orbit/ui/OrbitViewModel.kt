@@ -5,6 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.praxis.orbit.BuildConfig
+import com.praxis.orbit.benchmark.BenchmarkCandidates
+import com.praxis.orbit.benchmark.BenchmarkRunState
+import com.praxis.orbit.benchmark.BudgetPhoneProfile
+import com.praxis.orbit.benchmark.SlmBenchmarkRunner
 import com.praxis.orbit.input.PromptValidation
 import com.praxis.orbit.input.SpeechInputManager
 import com.praxis.orbit.input.TextInputManager
@@ -15,6 +19,7 @@ import com.praxis.orbit.intelligence.SLMEngine
 import com.praxis.orbit.modelmanager.AndroidNetworkMonitor
 import com.praxis.orbit.modelmanager.DataStoreModelMetadataStore
 import com.praxis.orbit.modelmanager.ModelDownloader
+import com.praxis.orbit.modelmanager.ModelInstallState
 import com.praxis.orbit.modelmanager.ModelManager
 import com.praxis.orbit.modelmanager.ModelStorage
 import com.praxis.orbit.modelmanager.ModelVerifier
@@ -38,7 +43,8 @@ class OrbitViewModel(
     private val slmEngine: SLMEngine = MockSLMEngine(),
     private val textInputManager: TextInputManager = TextInputManager(),
     private val voiceInputController: VoiceInputController,
-    private val modelManager: ModelManager? = null
+    private val modelManager: ModelManager? = null,
+    private val benchmarkRunner: SlmBenchmarkRunner? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -50,6 +56,7 @@ class OrbitViewModel(
     val uiState: StateFlow<AppState> = _uiState.asStateFlow()
 
     private var downloadJob: Job? = null
+    private var benchmarkJob: Job? = null
 
     init {
         initializeEngine()
@@ -322,10 +329,56 @@ class OrbitViewModel(
     }
 
     fun onConfirmDeleteModel() {
-        _uiState.update { it.copy(showDeleteModelConfirm = false) }
+        _uiState.update { it.copy(showDeleteModelConfirm = false, benchmarkState = BenchmarkRunState.Idle) }
         val manager = modelManager ?: return
         viewModelScope.launch {
             manager.deleteModel()
+        }
+    }
+
+    fun onSelectBenchmarkCandidate(modelId: String) {
+        val candidate = BenchmarkCandidates.findByModelId(modelId) ?: return
+        _uiState.update {
+            it.copy(
+                selectedCandidateId = candidate.manifest.modelId,
+                benchmarkState = BenchmarkRunState.Idle
+            )
+        }
+        val manager = modelManager ?: return
+        manager.setCandidateManifest(candidate.manifest)
+        viewModelScope.launch {
+            manager.refreshState()
+        }
+    }
+
+    fun onRunBudgetPhoneBenchmark() {
+        val runner = benchmarkRunner ?: return
+        val installed = _uiState.value.modelInstallState as? ModelInstallState.Installed ?: return
+        if (benchmarkJob?.isActive == true) return
+
+        val candidate = BenchmarkCandidates.findByModelId(installed.manifest.modelId)
+        val useNoThink = candidate?.useNoThinkTag ?: false
+
+        benchmarkJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    benchmarkState = BenchmarkRunState.Running(
+                        modelId = installed.manifest.modelId,
+                        completedPrompts = 0,
+                        totalPrompts = 55,
+                        currentPssMb = 0.0
+                    )
+                )
+            }
+            val result = runner.runBenchmark(
+                manifest = installed.manifest,
+                modelFile = installed.modelFile,
+                useNoThinkTag = useNoThink,
+                profile = BudgetPhoneProfile.DEFAULT_4GB_CPU_ONLY
+            ) { progress ->
+                _uiState.update { it.copy(benchmarkState = progress) }
+            }
+            _uiState.update { it.copy(benchmarkState = result) }
         }
     }
 
@@ -338,6 +391,7 @@ class OrbitViewModel(
     }
 
     override fun onCleared() {
+        benchmarkJob?.cancel()
         downloadJob?.cancel()
         modelManager?.cancelDownload(discardPartial = false)
         voiceInputController.release()
@@ -361,7 +415,8 @@ class OrbitViewModel(
                 slmEngine = MockSLMEngine(),
                 textInputManager = TextInputManager(),
                 voiceInputController = SpeechInputManager(safeAppContext),
-                modelManager = manager
+                modelManager = manager,
+                benchmarkRunner = SlmBenchmarkRunner(safeAppContext)
             ) as T
         }
     }

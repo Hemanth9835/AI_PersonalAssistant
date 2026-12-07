@@ -1,5 +1,6 @@
 package com.praxis.orbit.models
 
+import com.praxis.orbit.benchmark.BenchmarkRunState
 import com.praxis.orbit.modelmanager.ModelInstallState
 
 enum class ModelStatus {
@@ -45,6 +46,8 @@ data class AppState(
     val modelStatus: ModelStatus = ModelStatus.NOT_INSTALLED,
     val activeEngineName: String = "Mock SLM Engine (M1 Preview)",
     val modelInstallState: ModelInstallState? = null,
+    val selectedCandidateId: String? = null,
+    val benchmarkState: BenchmarkRunState = BenchmarkRunState.Idle,
     val allowMeteredDownload: Boolean = false,
     val showDeleteModelConfirm: Boolean = false,
     val showModelInfoDialog: Boolean = false,

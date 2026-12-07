@@ -28,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.praxis.orbit.benchmark.BenchmarkCandidates
+import com.praxis.orbit.benchmark.BenchmarkRunState
+import com.praxis.orbit.benchmark.BudgetPhoneProfile
 import com.praxis.orbit.modelmanager.ModelInstallState
 import com.praxis.orbit.modelmanager.ModelManifest
 import com.praxis.orbit.modelmanager.NetworkType
@@ -39,8 +42,12 @@ fun ModelSetupScreen(
     installState: ModelInstallState?,
     engineStatus: ModelStatus,
     activeEngineName: String,
+    selectedCandidateId: String?,
+    benchmarkState: BenchmarkRunState,
     allowMeteredDownload: Boolean,
     showDeleteConfirm: Boolean,
+    onSelectCandidate: (String) -> Unit,
+    onRunBenchmark: () -> Unit,
     onToggleAllowMetered: (Boolean) -> Unit,
     onRequestDownload: () -> Unit,
     onConfirmDownload: () -> Unit,
@@ -325,6 +332,11 @@ fun ModelSetupScreen(
                 ) {
                     Text("Delete Downloaded Model")
                 }
+
+                BudgetPhoneBenchmarkCard(
+                    benchmarkState = benchmarkState,
+                    onRunBenchmark = onRunBenchmark
+                )
             }
 
             is ModelInstallState.Error -> {
@@ -366,6 +378,14 @@ fun ModelSetupScreen(
                 }
             }
         }
+
+        M3CandidateShortlistCard(
+            selectedCandidateId = selectedCandidateId,
+            isBusy = installState is ModelInstallState.Downloading ||
+                installState is ModelInstallState.Verifying ||
+                benchmarkState is BenchmarkRunState.Running,
+            onSelectCandidate = onSelectCandidate
+        )
 
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -473,5 +493,127 @@ private fun formatMb(bytes: Long): String {
     } else {
         val kb = bytes / 1024.0
         String.format(Locale.ROOT, "%.0f KB", kb)
+    }
+}
+
+@Composable
+private fun M3CandidateShortlistCard(
+    selectedCandidateId: String?,
+    isBusy: Boolean,
+    onSelectCandidate: (String) -> Unit
+) {
+    val profile = BudgetPhoneProfile.DEFAULT_4GB_CPU_ONLY
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "M3 Benchmark Candidates (4 GB Phone Tier, ≤400 MB)",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "${profile.profileName}: CPU-only (${profile.threads} threads, gpuLayers=${profile.gpuLayers}, ctx=${profile.contextSize}). Selecting only inspects metadata — nothing downloads without your confirmation.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            BenchmarkCandidates.budgetTierCandidates.forEach { candidate ->
+                val isSelected = selectedCandidateId == candidate.manifest.modelId
+                val label = "${candidate.manifest.displayName} • ${formatMb(candidate.manifest.sizeBytes)} (${candidate.licenseName})"
+                if (isSelected) {
+                    Button(
+                        onClick = { onSelectCandidate(candidate.manifest.modelId) },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(label)
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = { onSelectCandidate(candidate.manifest.modelId) },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(label)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetPhoneBenchmarkCard(
+    benchmarkState: BenchmarkRunState,
+    onRunBenchmark: () -> Unit
+) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "4 GB Budget-Phone Benchmark (55 Prompts)",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            when (benchmarkState) {
+                is BenchmarkRunState.Idle -> {
+                    Button(
+                        onClick = onRunBenchmark,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Run 55-Prompt Benchmark")
+                    }
+                }
+
+                is BenchmarkRunState.Running -> {
+                    val progress = (benchmarkState.completedPrompts.toFloat() / benchmarkState.totalPrompts.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Text(
+                        text = "Prompt ${benchmarkState.completedPrompts} / ${benchmarkState.totalPrompts} • Current PSS: ${String.format(Locale.ROOT, "%.1f", benchmarkState.currentPssMb)} MB",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                is BenchmarkRunState.Completed -> {
+                    val s = benchmarkState.summary
+                    Text(
+                        text = "Done: JSON valid ${s.validJsonCount}/${s.totalPrompts} • Cold start ${s.coldStartMs} ms • Median TTFT ${s.medianTtftMs} ms • ${s.medianTokensPerSec} tok/s",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "Memory: Peak PSS ${s.peakPssMb} MB (VmHWM ${s.vmHwmMb} MB) • Temp Δ ${s.batteryTempDeltaC}°C • Failures ${s.inferenceFailures}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = onRunBenchmark,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Re-run Benchmark")
+                    }
+                }
+
+                is BenchmarkRunState.Failed -> {
+                    Text(
+                        text = "Benchmark failed: ${benchmarkState.reason}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Button(
+                        onClick = onRunBenchmark,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Retry Benchmark")
+                    }
+                }
+            }
+        }
     }
 }

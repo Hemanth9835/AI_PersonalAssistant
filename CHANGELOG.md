@@ -2,6 +2,14 @@
 
 All notable changes to **Orbit** will be documented in this file.
 
+## [0.1.0-m3] - 2026-12-07 (M3 Phase 1 — Benchmark Harness & Runtime Evaluation)
+### Added
+- Completed runtime compatibility analysis (`llama.cpp Android` vs `LiteRT-LM`) and shortlisted 4 sub-400 MB `Q4_K_M` GGUF candidates compatible with ₹5k–6k 4 GB RAM CPU-only Android devices (`Gemma-3-270M-IT`, `FunctionGemma-270M-IT`, `Qwen3-0.6B` with `/no_think`, `Qwen2.5-0.5B-Instruct`). Disqualified `Gemma-3-1B-IT` (`768.7 MB`) from the 4 GB budget tier.
+- Created reproducible 55-prompt benchmark dataset (`benchmarks/datasets/orbit_bench_v1.jsonl` + bundled app asset) across 13 categories and lightweight Python evaluator (`benchmarks/scripts/evaluate_benchmark.py` + `test_evaluator.py`, `environment.yml`).
+- Integrated `dev.ffmpegkit-maintained:llama-android:0.1.1` (2.06 MB CPU-only `arm64-v8a` `llama.cpp` AAR), canonical v1 `PromptBuilder`, strict `OutputParser`, `BudgetPhoneProfile` (`gpuLayers = 0`, `threads = 2`, `contextSize = 512`, `maxPssMb = 950`), `BenchmarkCandidates`, and `SlmBenchmarkRunner`.
+- Updated `ModelSetupScreen` and `OrbitViewModel` with candidate selector & 55-prompt on-device benchmark runner (still requiring explicit user download approval).
+- Added 5 new Kotlin unit tests (`PromptBuilderTest`, `OutputParserTest`, `BenchmarkCandidatesTest`; 38 total Gradle tests passing) + 2 Python evaluator tests passing; staged `Orbit-0.1.0-m3.apk` (`16,707,692 bytes`) to `/sdcard/Download/Orbit-0.1.0-m3.apk`.
+
 ## [0.1.0-m2] - 2026-12-07
 ### Added (Milestone M2 — Model Management)
 - Implemented Option B model management stack under `com.praxis.orbit.modelmanager`:
