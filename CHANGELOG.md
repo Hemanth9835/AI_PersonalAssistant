@@ -2,6 +2,13 @@
 
 All notable changes to **Orbit** will be documented in this file.
 
+## [0.1.0-m4] - 2026-12-07 (Milestone M4 — Intelligence Implementation)
+### Added
+- Implemented `OnDeviceSLMEngine` (`llama.cpp` CPU-only under `BudgetPhoneProfile`: `gpuLayers=0`, `threads=2`, `contextSize=768`) with non-reentrant `Mutex` protection, automatic fallback to safe clarification responses on invalid/error output, and clean `release()`.
+- Implemented deterministic `DateTimeResolver` (`java.time`) for relative/ISO/weekday date parsing without inventing missing values.
+- Wired `OrbitViewModel` to automatically activate `OnDeviceSLMEngine` (`ModelStatus.READY`) when verified model weights are installed and fall back cleanly to `MockSLMEngine` when deleted.
+- Added `DateTimeResolverTest` (2) and `OnDeviceSLMEngineTest` (2); 42 total Gradle unit tests passing (`app-debug.apk`, `0.1.0-m4`).
+
 ## [0.1.0-m3] - 2026-12-07 (M3 Phase 1 — Benchmark Harness & Runtime Evaluation)
 ### Added
 - Completed runtime compatibility analysis (`llama.cpp Android` vs `LiteRT-LM`) and shortlisted 4 sub-400 MB `Q4_K_M` GGUF candidates compatible with ₹5k–6k 4 GB RAM CPU-only Android devices (`Gemma-3-270M-IT`, `FunctionGemma-270M-IT`, `Qwen3-0.6B` with `/no_think`, `Qwen2.5-0.5B-Instruct`). Disqualified `Gemma-3-1B-IT` (`768.7 MB`) from the 4 GB budget tier.

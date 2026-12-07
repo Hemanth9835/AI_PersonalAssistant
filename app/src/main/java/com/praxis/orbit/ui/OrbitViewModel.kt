@@ -15,6 +15,7 @@ import com.praxis.orbit.input.TextInputManager
 import com.praxis.orbit.input.VoiceEvent
 import com.praxis.orbit.input.VoiceInputController
 import com.praxis.orbit.intelligence.MockSLMEngine
+import com.praxis.orbit.intelligence.OnDeviceSLMEngine
 import com.praxis.orbit.intelligence.SLMEngine
 import com.praxis.orbit.modelmanager.AndroidNetworkMonitor
 import com.praxis.orbit.modelmanager.DataStoreModelMetadataStore
@@ -44,8 +45,11 @@ class OrbitViewModel(
     private val textInputManager: TextInputManager = TextInputManager(),
     private val voiceInputController: VoiceInputController,
     private val modelManager: ModelManager? = null,
-    private val benchmarkRunner: SlmBenchmarkRunner? = null
+    private val benchmarkRunner: SlmBenchmarkRunner? = null,
+    private val onDeviceEngine: SLMEngine? = null
 ) : ViewModel() {
+
+    private var activeEngine: SLMEngine = slmEngine
 
     private val _uiState = MutableStateFlow(
         AppState(
@@ -71,6 +75,27 @@ class OrbitViewModel(
         viewModelScope.launch {
             manager.state.collect { installState ->
                 _uiState.update { it.copy(modelInstallState = installState) }
+                if (installState is ModelInstallState.Installed && onDeviceEngine != null) {
+                    val ready = onDeviceEngine.initialize()
+                    if (ready) {
+                        activeEngine = onDeviceEngine
+                        _uiState.update {
+                            it.copy(
+                                modelStatus = ModelStatus.READY,
+                                activeEngineName = onDeviceEngine.engineName
+                            )
+                        }
+                    }
+                } else if (installState !is ModelInstallState.Installed && activeEngine !== slmEngine) {
+                    onDeviceEngine?.release()
+                    activeEngine = slmEngine
+                    _uiState.update {
+                        it.copy(
+                            modelStatus = ModelStatus.MOCK_READY,
+                            activeEngineName = slmEngine.engineName
+                        )
+                    }
+                }
             }
         }
     }
@@ -259,7 +284,7 @@ class OrbitViewModel(
                 }
                 viewModelScope.launch {
                     try {
-                        val response = slmEngine.extractTasks(validation.text)
+                        val response = activeEngine.extractTasks(validation.text)
                         _uiState.update {
                             it.copy(
                                 isUnderstanding = false,
@@ -395,6 +420,7 @@ class OrbitViewModel(
         downloadJob?.cancel()
         modelManager?.cancelDownload(discardPartial = false)
         voiceInputController.release()
+        onDeviceEngine?.release()
         slmEngine.release()
         super.onCleared()
     }
@@ -403,8 +429,9 @@ class OrbitViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val safeAppContext = appContext.applicationContext
+            val storage = ModelStorage(File(safeAppContext.filesDir, "models"))
             val manager = ModelManager(
-                storage = ModelStorage(File(safeAppContext.filesDir, "models")),
+                storage = storage,
                 downloader = ModelDownloader(),
                 verifier = ModelVerifier(),
                 networkMonitor = AndroidNetworkMonitor(safeAppContext),
@@ -416,7 +443,8 @@ class OrbitViewModel(
                 textInputManager = TextInputManager(),
                 voiceInputController = SpeechInputManager(safeAppContext),
                 modelManager = manager,
-                benchmarkRunner = SlmBenchmarkRunner(safeAppContext)
+                benchmarkRunner = SlmBenchmarkRunner(safeAppContext),
+                onDeviceEngine = OnDeviceSLMEngine(storage = storage)
             ) as T
         }
     }
