@@ -1,0 +1,46 @@
+# Gradle & Build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Android local config & signing secrets
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
+keystore.properties
+
+# IDE / Editor files
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Downloaded / local SLM model weights (Option B: never commit weights)
+/models/
+*.gguf
+*.litertlm
+*.tflite
+*.task
+*.bin
+*.onnx
+
+# Python / Conda temporary artifacts (for future M3 benchmarking)
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/

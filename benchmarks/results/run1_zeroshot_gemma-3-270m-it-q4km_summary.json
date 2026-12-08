@@ -1,0 +1,20 @@
+﻿{
+  "model_id": "gemma-3-270m-it-q4km",
+  "model_size_mb": 241.4,
+  "profile_name": "Budget 4 GB Entry Phone (CPU-Only)",
+  "threads": 2,
+  "context_size": 512,
+  "gpu_layers": 0,
+  "total_prompts": 55,
+  "valid_json_count": 0,
+  "cold_start_ms": 541,
+  "baseline_pss_mb": 152.4,
+  "peak_pss_mb": 455.1,
+  "vm_hwm_mb": 570.1,
+  "median_ttft_ms": 1686,
+  "median_tokens_per_sec": 23.84,
+  "battery_level_delta_pct": -2,
+  "battery_temp_delta_c": 2.6,
+  "inference_failures": 0,
+  "llama_sys_info": "CPU : NEON = 1 | ARM_FMA = 1 | REPACK = 1 | "
+}
