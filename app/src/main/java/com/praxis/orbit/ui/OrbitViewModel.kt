@@ -9,6 +9,11 @@ import com.praxis.orbit.benchmark.BenchmarkCandidates
 import com.praxis.orbit.benchmark.BenchmarkRunState
 import com.praxis.orbit.benchmark.BudgetPhoneProfile
 import com.praxis.orbit.benchmark.SlmBenchmarkRunner
+import com.praxis.orbit.data.RoomTaskRepository
+import com.praxis.orbit.data.TaskDatabase
+import com.praxis.orbit.execution.ActionExecutionResult
+import com.praxis.orbit.execution.AlarmAdapter
+import com.praxis.orbit.execution.CalendarAdapter
 import com.praxis.orbit.input.PromptValidation
 import com.praxis.orbit.input.SpeechInputManager
 import com.praxis.orbit.input.TextInputManager
@@ -28,7 +33,10 @@ import com.praxis.orbit.models.AppState
 import com.praxis.orbit.models.InputMode
 import com.praxis.orbit.models.ModelStatus
 import com.praxis.orbit.models.OrbitScreen
+import com.praxis.orbit.models.TaskActionType
 import com.praxis.orbit.models.VoiceRecognitionState
+import com.praxis.orbit.orchestrator.ActionOrchestrator
+import com.praxis.orbit.orchestrator.ProposalStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,7 +54,9 @@ class OrbitViewModel(
     private val voiceInputController: VoiceInputController,
     private val modelManager: ModelManager? = null,
     private val benchmarkRunner: SlmBenchmarkRunner? = null,
-    private val onDeviceEngine: SLMEngine? = null
+    private val onDeviceEngine: SLMEngine? = null,
+    private val actionOrchestrator: ActionOrchestrator = ActionOrchestrator(),
+    private val appContext: Context? = null
 ) : ViewModel() {
 
     private var activeEngine: SLMEngine = slmEngine
@@ -285,10 +295,13 @@ class OrbitViewModel(
                 viewModelScope.launch {
                     try {
                         val response = activeEngine.extractTasks(validation.text)
+                        val proposals = actionOrchestrator.prepareProposals(response)
                         _uiState.update {
                             it.copy(
                                 isUnderstanding = false,
                                 lastTaskResponse = response,
+                                proposedActions = proposals,
+                                actionStatusMessage = null,
                                 currentScreen = OrbitScreen.TaskPreview
                             )
                         }
@@ -301,6 +314,86 @@ class OrbitViewModel(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    fun onApproveProposal(index: Int) {
+        val target = _uiState.value.proposedActions.getOrNull(index) ?: return
+        when (target.task.actionType) {
+            TaskActionType.CALENDAR_EVENT -> onLaunchCalendar(index)
+            TaskActionType.ALARM -> onLaunchAlarm(index)
+            TaskActionType.TASK_ONLY -> {
+                viewModelScope.launch {
+                    val updated = actionOrchestrator.recordDecision(target, ProposalStatus.EXECUTED)
+                    updateProposalAt(index, updated, "Saved \"${target.task.title}\" locally.")
+                }
+            }
+        }
+    }
+
+    fun onLaunchCalendar(index: Int) {
+        val target = _uiState.value.proposedActions.getOrNull(index) ?: return
+        viewModelScope.launch {
+            var updated = actionOrchestrator.recordDecision(target, ProposalStatus.APPROVED)
+            val ctx = appContext
+            val msg = if (ctx != null) {
+                when (val res = CalendarAdapter.launchInsertEvent(ctx, updated)) {
+                    is ActionExecutionResult.Launched -> {
+                        updated = actionOrchestrator.recordDecision(updated, ProposalStatus.EXECUTED)
+                        res.message
+                    }
+                    is ActionExecutionResult.Unavailable -> res.reason
+                }
+            } else {
+                "Approved \"${target.task.title}\"."
+            }
+            updateProposalAt(index, updated, msg)
+        }
+    }
+
+    fun onLaunchAlarm(index: Int) {
+        val target = _uiState.value.proposedActions.getOrNull(index) ?: return
+        viewModelScope.launch {
+            var updated = actionOrchestrator.recordDecision(target, ProposalStatus.APPROVED)
+            val ctx = appContext
+            val msg = if (ctx != null) {
+                when (val res = AlarmAdapter.launchSetAlarm(ctx, updated)) {
+                    is ActionExecutionResult.Launched -> {
+                        updated = actionOrchestrator.recordDecision(updated, ProposalStatus.EXECUTED)
+                        res.message
+                    }
+                    is ActionExecutionResult.Unavailable -> res.reason
+                }
+            } else {
+                "Approved \"${target.task.title}\"."
+            }
+            updateProposalAt(index, updated, msg)
+        }
+    }
+
+    private fun updateProposalAt(index: Int, updated: com.praxis.orbit.orchestrator.ProposedTaskAction, msg: String) {
+        _uiState.update { state ->
+            val nextList = state.proposedActions.toMutableList().apply {
+                if (index in indices) this[index] = updated
+            }
+            state.copy(proposedActions = nextList, actionStatusMessage = msg)
+        }
+    }
+
+    fun onRejectProposal(index: Int) {
+        val list = _uiState.value.proposedActions
+        val target = list.getOrNull(index) ?: return
+        viewModelScope.launch {
+            val updated = actionOrchestrator.recordDecision(target, ProposalStatus.REJECTED)
+            _uiState.update { state ->
+                val nextList = state.proposedActions.toMutableList().apply {
+                    if (index in indices) this[index] = updated
+                }
+                state.copy(
+                    proposedActions = nextList,
+                    actionStatusMessage = "Rejected \"${target.task.title}\"."
+                )
             }
         }
     }
@@ -438,13 +531,16 @@ class OrbitViewModel(
                 metadataStore = DataStoreModelMetadataStore(safeAppContext),
                 appVersion = BuildConfig.VERSION_NAME
             )
+            val repo = RoomTaskRepository(TaskDatabase.getInstance(safeAppContext).taskDao())
             return OrbitViewModel(
                 slmEngine = MockSLMEngine(),
                 textInputManager = TextInputManager(),
                 voiceInputController = SpeechInputManager(safeAppContext),
                 modelManager = manager,
                 benchmarkRunner = SlmBenchmarkRunner(safeAppContext),
-                onDeviceEngine = OnDeviceSLMEngine(storage = storage)
+                onDeviceEngine = OnDeviceSLMEngine(storage = storage),
+                actionOrchestrator = ActionOrchestrator(repository = repo),
+                appContext = safeAppContext
             ) as T
         }
     }

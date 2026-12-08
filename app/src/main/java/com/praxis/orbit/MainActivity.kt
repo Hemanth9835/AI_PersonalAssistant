@@ -89,7 +89,12 @@ class MainActivity : ComponentActivity() {
                         OrbitScreen.TaskPreview -> {
                             TaskPreviewScreen(
                                 response = uiState.lastTaskResponse,
+                                proposals = uiState.proposedActions,
+                                actionStatusMessage = uiState.actionStatusMessage,
                                 engineName = uiState.activeEngineName,
+                                onAddToCalendar = orbitViewModel::onLaunchCalendar,
+                                onSetAlarm = orbitViewModel::onLaunchAlarm,
+                                onRejectTask = orbitViewModel::onRejectProposal,
                                 onBackHome = orbitViewModel::onNavigateHome,
                                 modifier = Modifier.padding(innerPadding)
                             )

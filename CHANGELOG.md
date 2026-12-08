@@ -2,6 +2,14 @@
 
 All notable changes to **Orbit** will be documented in this file.
 
+## [0.1.0-m5] - 2026-12-07 (Milestone M5 — Android Actions & MVP Completion)
+### Added
+- Implemented Room local persistence (`TaskEntity`, `TaskDao`, `TaskDatabase`, `RoomTaskRepository` with Room `2.6.1` + KSP `2.0.21-1.0.27`).
+- Implemented `ActionOrchestrator` security boundary with deterministic schedule conflict detection against persisted approved/executed tasks.
+- Implemented per-task Android system intent adapters (`CalendarAdapter` using `CalendarContract.Events.CONTENT_URI` + `AlarmAdapter` using `AlarmClock.ACTION_SET_ALARM` with `EXTRA_SKIP_UI = false`), requiring zero invasive Calendar/Exact-Alarm permissions.
+- Updated `TaskPreviewScreen`, `OrbitViewModel`, `AppState`, and `MainActivity` with per-task **Add to Calendar / Set Alarm / Save Task / Reject** controls.
+- Added `ActionOrchestratorTest` (44 total Gradle unit/integration tests passing) and pushed `Orbit-0.1.0-m5.apk` (`16,740,519 bytes`) to `/sdcard/Download/Orbit-0.1.0-m5.apk`.
+
 ## [0.1.0-m4] - 2026-12-07 (Milestone M4 — Intelligence Implementation)
 ### Added
 - Implemented `OnDeviceSLMEngine` (`llama.cpp` CPU-only under `BudgetPhoneProfile`: `gpuLayers=0`, `threads=2`, `contextSize=768`) with non-reentrant `Mutex` protection, automatic fallback to safe clarification responses on invalid/error output, and clean `release()`.

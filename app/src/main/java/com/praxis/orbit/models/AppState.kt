@@ -2,6 +2,7 @@ package com.praxis.orbit.models
 
 import com.praxis.orbit.benchmark.BenchmarkRunState
 import com.praxis.orbit.modelmanager.ModelInstallState
+import com.praxis.orbit.orchestrator.ProposedTaskAction
 
 enum class ModelStatus {
     NOT_INSTALLED,
@@ -53,6 +54,8 @@ data class AppState(
     val showModelInfoDialog: Boolean = false,
     val isUnderstanding: Boolean = false,
     val lastTaskResponse: TaskResponse? = null,
+    val proposedActions: List<ProposedTaskAction> = emptyList(),
+    val actionStatusMessage: String? = null,
     val errorMessage: String? = null
 ) {
     /**

@@ -6,6 +6,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.Month
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
@@ -53,9 +54,27 @@ object DateTimeResolver {
             "day after tomorrow" -> today.plusDays(2)
             else -> {
                 runCatching { LocalDate.parse(norm, ISO_DATE) }.getOrNull()
+                    ?: parseMonthDay(norm, today)
                     ?: parseWeekday(norm, today)
             }
         }
+    }
+
+    private fun parseMonthDay(norm: String, today: LocalDate): LocalDate? {
+        val cleaned = norm.replace(Regex("""(\d+)(st|nd|rd|th)\b"""), "$1").replace(",", " ").trim()
+        val dayFirst = Regex("""^(\d{1,2})\s+([a-z]+)$""").matchEntire(cleaned)
+        val monthFirst = Regex("""^([a-z]+)\s+(\d{1,2})$""").matchEntire(cleaned)
+        val (dayStr, monthStr) = when {
+            dayFirst != null -> dayFirst.groupValues[1] to dayFirst.groupValues[2]
+            monthFirst != null -> monthFirst.groupValues[2] to monthFirst.groupValues[1]
+            else -> return null
+        }
+        val day = dayStr.toIntOrNull() ?: return null
+        val month = MONTH_MAP[monthStr] ?: return null
+        return runCatching {
+            val candidate = LocalDate.of(today.year, month, day)
+            if (candidate.isBefore(today)) candidate.plusYears(1) else candidate
+        }.getOrNull()
     }
 
     private fun parseWeekday(norm: String, today: LocalDate): LocalDate? {
@@ -77,4 +96,19 @@ object DateTimeResolver {
             today.with(TemporalAdjusters.nextOrSame(targetDay))
         }
     }
+
+    private val MONTH_MAP = mapOf(
+        "jan" to Month.JANUARY, "january" to Month.JANUARY,
+        "feb" to Month.FEBRUARY, "february" to Month.FEBRUARY,
+        "mar" to Month.MARCH, "march" to Month.MARCH,
+        "apr" to Month.APRIL, "april" to Month.APRIL,
+        "may" to Month.MAY,
+        "jun" to Month.JUNE, "june" to Month.JUNE,
+        "jul" to Month.JULY, "july" to Month.JULY,
+        "aug" to Month.AUGUST, "august" to Month.AUGUST,
+        "sep" to Month.SEPTEMBER, "sept" to Month.SEPTEMBER, "september" to Month.SEPTEMBER,
+        "oct" to Month.OCTOBER, "october" to Month.OCTOBER,
+        "nov" to Month.NOVEMBER, "november" to Month.NOVEMBER,
+        "dec" to Month.DECEMBER, "december" to Month.DECEMBER
+    )
 }

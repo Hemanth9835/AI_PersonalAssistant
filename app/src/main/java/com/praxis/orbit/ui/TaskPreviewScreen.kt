@@ -15,19 +15,27 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.praxis.orbit.models.ExtractedTask
+import com.praxis.orbit.models.TaskActionType
 import com.praxis.orbit.models.TaskResponse
+import com.praxis.orbit.orchestrator.ProposalStatus
+import com.praxis.orbit.orchestrator.ProposedTaskAction
 
 @Composable
 fun TaskPreviewScreen(
     response: TaskResponse?,
+    proposals: List<ProposedTaskAction>,
+    actionStatusMessage: String?,
     engineName: String,
+    onAddToCalendar: (Int) -> Unit,
+    onSetAlarm: (Int) -> Unit,
+    onRejectTask: (Int) -> Unit,
     onBackHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -40,7 +48,7 @@ fun TaskPreviewScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Task Proposal Preview",
+                text = "Task Proposal",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -49,6 +57,21 @@ fun TaskPreviewScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (actionStatusMessage != null) {
+            ElevatedCard(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                )
+            ) {
+                Text(
+                    text = actionStatusMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
         }
 
         if (response == null) {
@@ -80,7 +103,7 @@ fun TaskPreviewScreen(
                 }
             }
 
-            if (response.tasks.isEmpty()) {
+            if (proposals.isEmpty()) {
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = "No structured tasks could be extracted from this input.",
@@ -90,12 +113,17 @@ fun TaskPreviewScreen(
                 }
             } else {
                 Text(
-                    text = "Extracted Tasks (${response.tasks.size})",
+                    text = "Proposed Actions (${proposals.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                response.tasks.forEach { task ->
-                    ExtractedTaskCard(task = task)
+                proposals.forEach { proposal ->
+                    ProposedActionCard(
+                        proposal = proposal,
+                        onAddToCalendar = { onAddToCalendar(proposal.index) },
+                        onSetAlarm = { onSetAlarm(proposal.index) },
+                        onReject = { onRejectTask(proposal.index) }
+                    )
                 }
             }
 
@@ -124,16 +152,6 @@ fun TaskPreviewScreen(
                     }
                 }
             }
-
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "Safety Boundary: Orbit never creates Calendar events or Alarms silently. " +
-                        "Per-task approval execution arrives in Milestone M5.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
         }
 
         Button(
@@ -148,7 +166,13 @@ fun TaskPreviewScreen(
 }
 
 @Composable
-private fun ExtractedTaskCard(task: ExtractedTask) {
+private fun ProposedActionCard(
+    proposal: ProposedTaskAction,
+    onAddToCalendar: () -> Unit,
+    onSetAlarm: () -> Unit,
+    onReject: () -> Unit
+) {
+    val task = proposal.task
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -156,36 +180,61 @@ private fun ExtractedTaskCard(task: ExtractedTask) {
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = task.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Action: ${task.actionType.name}",
-                    style = MaterialTheme.typography.bodySmall
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "Date: ${task.rawDateText ?: "Missing"}",
-                    style = MaterialTheme.typography.bodySmall
+                    text = proposal.status.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Text(
+                text = "Date: ${proposal.resolvedDate ?: task.rawDateText ?: "Missing"} • " +
+                    "Start: ${proposal.resolvedStartTime ?: "Missing"} • " +
+                    "Duration: ${task.durationMinutes?.let { "${it}m" } ?: "Missing"}",
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (proposal.conflicts.isNotEmpty()) {
                 Text(
-                    text = "Start: ${task.startTime ?: "Missing"}",
-                    style = MaterialTheme.typography.bodySmall
+                    text = "Conflict: ${proposal.conflicts.joinToString("; ")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
-                Text(
-                    text = "Duration: ${task.durationMinutes?.let { "${it}m" } ?: "Missing"}",
-                    style = MaterialTheme.typography.bodySmall
-                )
+            }
+            if (proposal.status == ProposalStatus.PENDING || proposal.status == ProposalStatus.APPROVED) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onAddToCalendar,
+                        enabled = proposal.resolvedDate != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Calendar")
+                    }
+                    Button(
+                        onClick = onSetAlarm,
+                        enabled = proposal.resolvedStartTime != null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Alarm")
+                    }
+                    OutlinedButton(
+                        onClick = onReject,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Reject")
+                    }
+                }
             }
         }
     }

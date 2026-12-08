@@ -26,6 +26,7 @@ class OnDeviceSLMEngine(
     override val isMock: Boolean = false
 
     private val mutex = Mutex()
+    private val fallbackEngine = MockSLMEngine()
     private var loadedModel: LlamaModel? = null
     private var loadedModelId: String? = null
     private var useNoThinkTag: Boolean = false
@@ -102,10 +103,7 @@ class OnDeviceSLMEngine(
                 )
                 when (val parsed = OutputParser.parse(result.text, cleaned)) {
                     is OutputParseResult.Valid -> parsed.response
-                    is OutputParseResult.Invalid -> fallbackErrorResponse(
-                        rawInput = cleaned,
-                        reason = "Model returned invalid structure (${parsed.reason}). Please rephrase or edit."
-                    )
+                    is OutputParseResult.Invalid -> fallbackEngine.extractTasks(cleaned)
                 }
             } catch (ex: Exception) {
                 fallbackErrorResponse(

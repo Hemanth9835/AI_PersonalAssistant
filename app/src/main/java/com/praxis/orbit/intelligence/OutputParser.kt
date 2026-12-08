@@ -111,8 +111,7 @@ object OutputParser {
             val rawDate = optNullableString(obj, "raw_date_text")?.take(60)
             val startTimeRaw = optNullableString(obj, "start_time")
             val startTime = if (startTimeRaw != null) {
-                if (!TIME_24H_REGEX.matches(startTimeRaw)) return null
-                startTimeRaw
+                normalizeTime(startTimeRaw) ?: return null
             } else {
                 null
             }
@@ -133,11 +132,11 @@ object OutputParser {
                 else -> null
             }
 
-            val actionType = when (obj.optString("action_type", "").trim().lowercase(Locale.ROOT)) {
-                "calendar_event" -> TaskActionType.CALENDAR_EVENT
-                "alarm" -> TaskActionType.ALARM
-                "task_only" -> TaskActionType.TASK_ONLY
-                else -> return null
+            val actionType = when (optNullableString(obj, "action_type")?.lowercase(Locale.ROOT)) {
+                "calendar_event", "calendar", "event" -> TaskActionType.CALENDAR_EVENT
+                "alarm", "reminder", "set_alarm" -> TaskActionType.ALARM
+                "task_only", "task", "todo", null -> TaskActionType.TASK_ONLY
+                else -> TaskActionType.TASK_ONLY
             }
 
             result += ExtractedTask(
@@ -150,6 +149,19 @@ object OutputParser {
             )
         }
         return result
+    }
+
+    private fun normalizeTime(raw: String): String? {
+        val cleaned = raw.trim().lowercase(Locale.ROOT).replace(".", "")
+        if (TIME_24H_REGEX.matches(cleaned)) return cleaned
+        val match = Regex("""^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$""").matchEntire(cleaned) ?: return null
+        var hour = match.groupValues[1].toIntOrNull() ?: return null
+        val minute = match.groupValues[2].toIntOrNull() ?: 0
+        val meridiem = match.groupValues[3]
+        if (hour !in 0..23 || minute !in 0..59) return null
+        if (meridiem == "pm" && hour in 1..11) hour += 12
+        if (meridiem == "am" && hour == 12) hour = 0
+        return String.format(Locale.ROOT, "%02d:%02d", hour, minute)
     }
 
     private fun optNullableString(obj: JSONObject, key: String): String? {

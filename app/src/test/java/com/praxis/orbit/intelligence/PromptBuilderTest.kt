@@ -11,8 +11,8 @@ class PromptBuilderTest {
         val standard = PromptBuilder.buildUserPrompt("  Meeting at 12  ", disableThinkingTag = false)
         assertFalse(standard.contains("/no_think"))
         assertTrue(standard.contains("\"schema_version\":\"1.0\""))
-        assertTrue(standard.contains("Never invent missing dates, start_time"))
-        assertTrue(standard.contains("Example:"))
+        assertTrue(standard.contains("NEVER copy times, dates, or durations"))
+        assertTrue(standard.contains("Examples:"))
         assertTrue(standard.contains("Input: \"Meeting at 12\""))
         assertFalse(standard.contains("short title"))
     }
